@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'logo.svg', 'logo-mark.svg', 'apple-touch-icon.png', 'offline.html', 'og-default.png'],
+      includeAssets: ['favicon.png', 'brand/logo-full.webp', 'brand/logo-mark.webp', 'apple-touch-icon.png', 'offline.html', 'brand/og-logo.png'],
       manifest: {
         name: 'Souqly — Every shop, one souq',
         short_name: 'Souqly',

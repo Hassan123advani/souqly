@@ -9,6 +9,7 @@ import { Store } from '../stores/store.model';
 import { StoreMember } from '../stores/storeMember.model';
 import { User } from '../users/user.model';
 import { AssistantExchange, AssistantGap, AssistantKnowledge } from './assistant.model';
+import { resetGeminiCooldown } from './assistant.service';
 import { generate, GeminiUnavailableError, type GeminiContent } from './gemini.client';
 
 vi.mock('./gemini.client', async (orig) => ({ ...(await orig<typeof import('./gemini.client')>()), generate: vi.fn() }));
@@ -48,6 +49,7 @@ afterAll(() => {
 });
 beforeEach(async () => {
   gen.mockReset();
+  resetGeminiCooldown();
   await setSetting('featureFlags', { aiAssistant: true });
   clearSettingsCache();
 });
@@ -100,12 +102,12 @@ describe('Souqly Assistant: buyer', () => {
     expect(toolResult(1)).toEqual({ error: 'Unknown tool platform_overview' });
   });
 
-  it('returns 503 when the flag is off or Gemini fails, and validates the body', async () => {
+  it('falls back to the smart engine when Gemini fails, returns 503 when the flag is off, and validates the body', async () => {
     const s = await signupAgent();
     gen.mockRejectedValueOnce(new GeminiUnavailableError('Gemini API 403', 403));
     const failed = await s.agent.post(api('/assistant/chat')).send(ask('hi'));
-    expect(failed.status).toBe(503);
-    expect(failed.body.error.code).toBe('ASSISTANT_UNAVAILABLE');
+    expect(failed.status).toBe(200);
+    expect(failed.body.data.engine).toBe('smart');
     expect(JSON.stringify(failed.body)).not.toContain('403');
 
     expect((await s.agent.post(api('/assistant/chat')).send({ messages: [{ role: 'assistant', text: 'hi' }] })).status).toBe(400);
