@@ -48,7 +48,7 @@
     "admin": {
       "nav": "AI Assistant",
       "title": "Teach the assistant",
-      "intro": "Answers you add here are used immediately in every chat. Questions the assistant could not answer appear below so you can teach it.",
+      "intro": "Answers you add here are used immediately by the chat assistant and the Help Center (/help). Questions the assistant could not answer appear below so you can teach it.",
       "stats": {
         "exchanges": "Chats (7 days)",
         "helpful": "Helpful",
@@ -78,7 +78,9 @@
       "hits": "Used {{count}}×",
       "saved": "Saved",
       "deleted": "Deleted",
-      "confirmDelete": "Delete this answer?"
+      "confirmDelete": "Delete this answer?",
+      "topic": "Help Center topic",
+      "topicHint": "Answers for buyers and sellers also appear on /help."
     },
     "smartMode": "Smart mode",
     "action": {

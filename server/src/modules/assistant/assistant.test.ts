@@ -8,6 +8,7 @@ import { clearSettingsCache, setSetting } from '../settings/settings.service';
 import { Store } from '../stores/store.model';
 import { StoreMember } from '../stores/storeMember.model';
 import { User } from '../users/user.model';
+import { AuditLog } from '../audit/auditLog.model';
 import { AssistantExchange, AssistantGap, AssistantKnowledge } from './assistant.model';
 import { resetGeminiCooldown } from './assistant.service';
 import { generate, GeminiUnavailableError, type GeminiContent } from './gemini.client';
@@ -182,9 +183,29 @@ describe('Souqly Assistant: admin', () => {
     const created = await admin.agent.post(api('/admin/assistant/knowledge')).send({ question: 'Do you offer gift wrap?', answer: 'Some stores do; check the product page.', gapId: String(gap._id) });
     expect(created.status).toBe(201);
     expect((await AssistantGap.findById(gap._id).lean())?.resolved).toBe(true);
+    expect(await AuditLog.countDocuments({ action: 'admin.assistant_knowledge_created', targetId: created.body.data.id })).toBe(1);
     const id = created.body.data.id;
     expect((await admin.agent.patch(api(`/admin/assistant/knowledge/${id}`)).send({ active: false, hits: 999 })).body.data).toMatchObject({ active: false, hits: 0 });
     expect((await admin.agent.get(api('/admin/assistant/stats'))).body.data).toHaveProperty('knowledge');
     expect((await admin.agent.delete(api(`/admin/assistant/knowledge/${id}`))).status).toBe(200);
+  });
+});
+
+describe('Help Center FAQs', () => {
+  it('serves active buyer/seller answers publicly with topics, never admin-only or inactive ones', async () => {
+    await AssistantKnowledge.create([
+      { question: 'Public delivery question?', answer: 'Public delivery answer.', audience: 'buyer', topic: 'delivery' },
+      { question: 'Admin only secret procedure?', answer: 'Internal.', audience: 'admin', topic: 'other' },
+      { question: 'Hidden draft question?', answer: 'Draft.', audience: 'all', active: false },
+    ]);
+    const { xhr } = await import('../../test/helpers');
+    const res = await xhr().get(api('/help/faqs'));
+    expect(res.status).toBe(200);
+    const qs = (res.body.data as { question: string; topic: string }[]).map((f) => f.question);
+    expect(qs).toContain('Public delivery question?');
+    expect(qs).not.toContain('Admin only secret procedure?');
+    expect(qs).not.toContain('Hidden draft question?');
+    expect((res.body.data as { question: string; topic: string }[]).find((f) => f.question === 'Public delivery question?')?.topic).toBe('delivery');
+    expect(qs).toContain('How can I track my order?'); // starter answers are synced in
   });
 });

@@ -74,16 +74,24 @@ export const assistantFeedbackSchema = z.object({ helpful: z.boolean() });
 export const KNOWLEDGE_AUDIENCES = ['all', ...ASSISTANT_SCOPES] as const;
 export type KnowledgeAudience = (typeof KNOWLEDGE_AUDIENCES)[number];
 
+/** Help Center sections (the same answers power the assistant and /help). */
+export const KNOWLEDGE_TOPICS = ['orders', 'delivery', 'returns', 'payments', 'account', 'selling', 'other'] as const;
+export type KnowledgeTopic = (typeof KNOWLEDGE_TOPICS)[number];
+
 export const knowledgeInputSchema = z.object({
   question: z.string().trim().min(3).max(300),
   answer: z.string().trim().min(3).max(3000),
   audience: z.enum(KNOWLEDGE_AUDIENCES).default('all'),
+  topic: z.enum(KNOWLEDGE_TOPICS).default('other'),
   active: z.boolean().default(true),
 });
 export type KnowledgeInput = z.infer<typeof knowledgeInputSchema>;
 export const knowledgeUpdateSchema = knowledgeInputSchema.partial();
 
 export type KnowledgeDTO = KnowledgeInput & { id: string; hits: number; createdAt: string; updatedAt: string };
+
+/** Public Help Center entry (GET /help/faqs). */
+export type HelpFaqDTO = { id: string; question: string; answer: string; topic: KnowledgeTopic; audience: KnowledgeAudience };
 
 /** Questions the assistant could not answer, grouped, for the admin to teach. */
 export type AssistantGapDTO = { id: string; question: string; scope: AssistantScope; count: number; lastAt: string };

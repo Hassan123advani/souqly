@@ -46,7 +46,7 @@ export default function SellerHomePage() {
           </div>
         }
       />
-      <div className="grid gap-5">
+      <div className="grid grid-cols-1 gap-5">
         {store && <ChecklistCard checklist={store.checklist} />}
         {!canView ? null : dash.error ? (
           <ErrorState error={dash.error} onRetry={() => void dash.refetch()} />
@@ -55,7 +55,7 @@ export default function SellerHomePage() {
         ) : (
           <>
             <KpiCards kpis={d.kpis} />
-            <div className="grid gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
               <Card className={cn('xl:col-span-2', dash.isFetching && 'opacity-70 transition-opacity')}>
                 <CardHeader
                   title={t('seller.dash.performance')}
@@ -86,7 +86,7 @@ export default function SellerHomePage() {
                 </div>
               </Card>
             </div>
-            <div className="grid gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
               <Card className="xl:col-span-2">
                 <CardHeader
                   title={t('seller.dash.recentOrders')}

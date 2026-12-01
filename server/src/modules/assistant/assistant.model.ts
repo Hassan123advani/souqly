@@ -1,4 +1,4 @@
-import { ASSISTANT_SCOPES, KNOWLEDGE_AUDIENCES, type AssistantScope, type KnowledgeAudience } from '@souqly/shared';
+import { ASSISTANT_SCOPES, KNOWLEDGE_AUDIENCES, KNOWLEDGE_TOPICS, type AssistantScope, type KnowledgeAudience, type KnowledgeTopic } from '@souqly/shared';
 import { Schema, model, type Types } from 'mongoose';
 
 /** Admin-written answers the assistant uses first ("teach the assistant"). Live the moment they are saved. */
@@ -6,6 +6,7 @@ export interface IAssistantKnowledge {
   question: string;
   answer: string;
   audience: KnowledgeAudience;
+  topic: KnowledgeTopic;
   active: boolean;
   hits: number;
   createdBy?: Types.ObjectId;
@@ -17,6 +18,7 @@ const knowledgeSchema = new Schema<IAssistantKnowledge>(
     question: { type: String, required: true, trim: true, maxlength: 300 },
     answer: { type: String, required: true, trim: true, maxlength: 3000 },
     audience: { type: String, enum: KNOWLEDGE_AUDIENCES, default: 'all' },
+    topic: { type: String, enum: KNOWLEDGE_TOPICS, default: 'other' },
     active: { type: Boolean, default: true },
     hits: { type: Number, default: 0 },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

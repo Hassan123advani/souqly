@@ -1,11 +1,13 @@
 import { Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { Logo, LogoMark } from '@/components/brand/Logo';
 import { IconButton, PageSpinner, Sheet, Tooltip } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { AssistantHeaderButton } from '@/components/assistant/AssistantHeaderButton';
 import { AccountMenu } from './AccountMenu';
+import { CommandPalette, isMac, usePaletteShortcut } from './CommandPalette';
 import { LanguageSwitcher, ThemeToggle } from './Switchers';
 import { OfflineNotice, SecurityBanner } from './Banners';
 
@@ -22,6 +24,8 @@ export type DashNavItem = {
   tourId?: string;
   /** Section heading; consecutive items with the same group render under one heading. */
   group?: string;
+  /** Shows a small "New" tag so people notice a recently added feature. */
+  isNew?: boolean;
 };
 
 type ShellProps = {
@@ -45,9 +49,10 @@ function readCollapsed(area: string) {
 }
 
 function NavList({ items, collapsed, onNavigate, dense }: { items: DashNavItem[]; collapsed?: boolean; onNavigate?: () => void; dense?: boolean }) {
+  const { t } = useTranslation();
   return (
     <ul className="flex flex-col gap-1">
-      {items.map(({ to, label, icon: Icon, end, badge, tourId, group }, i) => (
+      {items.map(({ to, label, icon: Icon, end, badge, tourId, group, isNew }, i) => (
         <li key={to}>
           {group && group !== items[i - 1]?.group && (
             <p className={cn('px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-fg-subtle', i > 0 && 'mt-3', collapsed && 'sr-only')}>{group}</p>
@@ -74,6 +79,16 @@ function NavList({ items, collapsed, onNavigate, dense }: { items: DashNavItem[]
                   {isActive && <span className="absolute inset-y-2 start-0 w-1 rounded-e-full bg-accent" aria-hidden />}
                   <Icon className="size-5 shrink-0" />
                   {!collapsed && <span className="truncate">{label}</span>}
+                  {isNew && !badge && (
+                    <span
+                      className={cn(
+                        'rounded-pill bg-accent px-1.5 text-[10px] font-bold uppercase leading-4 tracking-wide text-accent-fg',
+                        collapsed ? 'absolute end-1 top-1 size-2 p-0 text-[0px]' : 'ms-auto',
+                      )}
+                    >
+                      {t('nav.new')}
+                    </span>
+                  )}
                   {!!badge && (
                     <span
                       className={cn(
@@ -98,6 +113,8 @@ export function DashboardShell({ area, areaLabel, nav, sidebarFooter, dense, ext
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(() => readCollapsed(area));
   const [drawer, setDrawer] = useState(false);
+  const [palette, setPalette] = useState(false);
+  usePaletteShortcut(setPalette);
   const { pathname } = useLocation();
   const items = nav.filter((n) => n.ready);
 
@@ -173,7 +190,18 @@ export function DashboardShell({ area, areaLabel, nav, sidebarFooter, dense, ext
             <LogoMark className="size-8" />
           </Link>
           <p className="truncate text-sm font-bold text-fg lg:text-base">{areaLabel}</p>
-          <div className="ms-auto flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => setPalette(true)}
+            className="ms-auto flex h-10 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-fg-muted hover:border-border-strong hover:text-fg sm:ms-4 sm:w-64 lg:w-80"
+            aria-label={t('palette.title')}
+          >
+            <Search className="size-4 shrink-0" />
+            <span className="hidden flex-1 truncate text-start sm:inline">{t('palette.button')}</span>
+            <kbd className="hidden rounded border border-border px-1.5 text-[11px] font-semibold sm:inline">{isMac() ? '⌘' : 'Ctrl'} K</kbd>
+          </button>
+          <div className="flex items-center gap-0.5 sm:ms-auto">
+            <AssistantHeaderButton />
             <LanguageSwitcher compact />
             <ThemeToggle />
             <AccountMenu />
@@ -199,6 +227,7 @@ export function DashboardShell({ area, areaLabel, nav, sidebarFooter, dense, ext
           </div>
         </nav>
       </Sheet>
+      <CommandPalette open={palette} onOpenChange={setPalette} items={items.map(({ to, label, group, icon }) => ({ to, label, group, icon }))} />
       {extras}
     </div>
   );
