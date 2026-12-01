@@ -25,3 +25,4 @@ export * from './schemas/admin';
 export * from './schemas/growth';
 export * from './schemas/billing';
 export * from './types/billing';
+export * from './schemas/assistant';

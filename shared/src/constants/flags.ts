@@ -3,6 +3,8 @@ export const FEATURE_FLAGS = {
   aiDescriptionHelper: false,
   /** Claude reviews new stores and products and approves/rejects the clear cases (needs ANTHROPIC_API_KEY). */
   aiAutoReview: false,
+  /** Souqly Assistant chat widget for buyers, sellers and admins (needs GEMINI_API_KEY). */
+  aiAssistant: true,
   liveSelling: false,
   groupBuy: false,
   games: false,

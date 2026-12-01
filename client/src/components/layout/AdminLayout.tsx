@@ -34,7 +34,9 @@ import {
   UserRound,
   Users,
   Zap,
+  Sparkles,
 } from 'lucide-react';
+import { AssistantWidget } from '@/components/assistant/AssistantWidget';
 import { PERMISSIONS, type Permission } from '@souqly/shared';
 import { useAdminGet, type AdminDashboard } from '@/api/admin';
 import type { AdminBillingOverview } from '@/api/billing';
@@ -89,6 +91,7 @@ export default function AdminLayout() {
     { to: '/admin/moderation', label: t('admin.nav.moderation'), icon: Flag, perm: P.ADMIN_REVIEWS_MODERATE, group: g.trust, badge: (pending?.reports ?? 0) + (pending?.fraudSignals ?? 0) },
     { to: '/admin/support', label: t('admin.nav.support'), icon: LifeBuoy, perm: P.ADMIN_SUPPORT_MANAGE, group: g.trust, badge: pending?.tickets },
     { to: '/admin/settings', label: t('admin.nav.settings'), icon: Settings, perm: P.ADMIN_SETTINGS_MANAGE, group: g.platform },
+    { to: '/admin/assistant', label: t('assistant.admin.nav'), icon: Sparkles, perm: P.ADMIN_CMS_MANAGE, group: g.platform },
     { to: '/admin/settings/email-templates', label: t('admin.nav.emailTemplates'), icon: Mail, perm: P.ADMIN_SETTINGS_MANAGE, group: g.platform },
     { to: '/admin/staff', label: t('admin.nav.staff'), icon: UserCog, perm: P.ADMIN_STAFF_MANAGE, group: g.platform },
     { to: '/admin/audit', label: t('admin.nav.audit'), icon: ScrollText, perm: P.ADMIN_AUDIT_VIEW, group: g.platform },
@@ -98,5 +101,5 @@ export default function AdminLayout() {
   ];
   // Hide what this staff member cannot use (the API enforces the same permissions).
   const nav: DashNavItem[] = items.map(({ perm, ...item }) => ({ ...item, end: item.end ?? item.to === '/admin/settings', ready: !perm || can(perm) }));
-  return <DashboardShell area="admin" areaLabel={t('nav.adminPanel')} nav={nav} dense extras={<PasswordChangeModal />} />;
+  return <DashboardShell area="admin" areaLabel={t('nav.adminPanel')} nav={nav} dense extras={<><PasswordChangeModal /><AssistantWidget scope="admin" /></>} />;
 }

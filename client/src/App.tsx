@@ -137,6 +137,7 @@ const AdminTicketDetailPage = lazy(() => import('@/pages/admin/support/TicketDet
 const AdminSettingsPage = lazy(() => import('@/pages/admin/settings/SettingsPage'));
 const AdminEmailTemplatesPage = lazy(() => import('@/pages/admin/settings/EmailTemplatesPage'));
 const AdminStaffPage = lazy(() => import('@/pages/admin/platform/StaffPage'));
+const AdminAssistantPage = lazy(() => import('@/pages/admin/assistant/AssistantAdminPage'));
 const AdminAuditLogsPage = lazy(() => import('@/pages/admin/platform/AuditLogsPage'));
 const AdminSystemHealthPage = lazy(() => import('@/pages/admin/platform/SystemHealthPage'));
 const SupportTicketsPage = lazy(() => import('@/pages/support/SupportTicketsPage'));
@@ -314,6 +315,7 @@ export function App() {
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="settings/email-templates" element={<AdminEmailTemplatesPage />} />
             <Route path="staff" element={<AdminStaffPage />} />
+            <Route path="assistant" element={<AdminAssistantPage />} />
             <Route path="audit" element={<AdminAuditLogsPage />} />
             <Route path="system" element={<AdminSystemHealthPage />} />
             <Route path="catalog" element={<Navigate to="categories" replace />} />
