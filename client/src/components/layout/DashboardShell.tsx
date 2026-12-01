@@ -121,7 +121,7 @@ export function DashboardShell({ area, areaLabel, nav, sidebarFooter, dense, ext
       >
         <div className={cn('flex h-16 items-center border-b border-border px-4', collapsed && 'justify-center px-0')}>
           <Link to={`/${area}`} aria-label={areaLabel} className="flex items-center gap-2">
-            {collapsed ? <LogoMark className="size-9" /> : <Logo markClassName="size-9" showArabic={false} />}
+            {collapsed ? <LogoMark className="size-9" /> : <Logo className="h-10" />}
           </Link>
           {!collapsed && (
             <span className="ms-auto rounded-pill bg-accent-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent-800">

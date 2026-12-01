@@ -28,10 +28,42 @@ export type AssistantLink = { label: string; href: string };
 /** A compact product card the assistant can show. Price in minor units. */
 export type AssistantProduct = { slug: string; title: string; image: string; price: number; ratingAvg: number; store: string };
 
+/**
+ * Work the assistant offers to do. Nothing runs until the user taps Confirm, which calls the scope's
+ * `/assistant/action` endpoint; the server re-checks ownership and permissions exactly like the normal API.
+ */
+export const ASSISTANT_ACTION_TYPES = ['cancel_order', 'reorder', 'confirm_orders', 'pack_orders', 'approve_store', 'approve_product'] as const;
+export type AssistantActionType = (typeof ASSISTANT_ACTION_TYPES)[number];
+
+const oid = z.string().regex(/^[a-f0-9]{24}$/i);
+export const assistantActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('cancel_order'), number: z.string().trim().min(3).max(40) }).strict(),
+  z.object({ type: z.literal('reorder'), number: z.string().trim().min(3).max(40) }).strict(),
+  z.object({ type: z.literal('confirm_orders'), ids: z.array(oid).min(1).max(50) }).strict(),
+  z.object({ type: z.literal('pack_orders'), ids: z.array(oid).min(1).max(50) }).strict(),
+  z.object({ type: z.literal('approve_store'), id: oid }).strict(),
+  z.object({ type: z.literal('approve_product'), id: oid }).strict(),
+]);
+export type AssistantActionInput = z.infer<typeof assistantActionSchema>;
+
+/** Reply voice: English, Roman Urdu or Urdu script (Arabic UI uses English). */
+export const ASSISTANT_VOICES = ['en', 'rur', 'ur'] as const;
+export type AssistantVoice = (typeof ASSISTANT_VOICES)[number];
+export const assistantActionBodySchema = z.object({ action: assistantActionSchema, voice: z.enum(ASSISTANT_VOICES).default('en') }).strict();
+
+/** A proposed action: `input` is sent back as-is on Confirm; `title`/`detail` describe it to the user. */
+export type AssistantAction = { key: string; title: string; detail: string; danger?: boolean; input: AssistantActionInput };
+export type AssistantActionResult = { ok: boolean; message: string; link?: AssistantLink };
+
 export type AssistantReply = {
   text: string;
   links: AssistantLink[];
   products: AssistantProduct[];
+  actions: AssistantAction[];
+  /** `ai` = Gemini answered; `smart` = the built-in keyword engine (no AI key / AI unavailable). */
+  engine: 'ai' | 'smart';
+  /** Voice the reply used; sent back with a confirmed action so the result message matches. */
+  voice: AssistantVoice;
   /** Id of the logged exchange, for 👍/👎 feedback. */
   exchangeId: string;
 };

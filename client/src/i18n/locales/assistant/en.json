@@ -18,13 +18,16 @@
         "findGift": "Find a gift under Rs 3,000",
         "trackOrder": "Where is my order?",
         "returns": "How do returns work?",
-        "cod": "Is cash on delivery available?"
+        "cod": "Is cash on delivery available?",
+        "cancelOrder": "Cancel my order"
       },
       "seller": {
         "today": "What needs my attention today?",
         "lowStock": "Which products are running low?",
         "ordersToShip": "Show orders waiting to ship",
-        "addProduct": "How do I add a product?"
+        "addProduct": "How do I add a product?",
+        "confirmAll": "Confirm all new orders",
+        "packAll": "Mark confirmed orders as packed"
       },
       "admin": {
         "pending": "What is waiting for review?",
@@ -40,7 +43,7 @@
     "notHelpful": "Not helpful",
     "thanks": "Thanks for the feedback!",
     "newChat": "New chat",
-    "disclaimer": "AI answers can be wrong. It can't change orders for you.",
+    "disclaimer": "Answers can be wrong. Nothing changes until you tap Confirm.",
     "unavailable": "The assistant is resting right now. Please try again later, or visit /help.",
     "admin": {
       "nav": "AI Assistant",
@@ -76,6 +79,14 @@
       "saved": "Saved",
       "deleted": "Deleted",
       "confirmDelete": "Delete this answer?"
+    },
+    "smartMode": "Smart mode",
+    "action": {
+      "confirm": "Confirm",
+      "notNow": "Not now",
+      "done": "Done",
+      "dismissed": "Skipped",
+      "retry": "Try again"
     }
   }
 }

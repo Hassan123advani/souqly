@@ -1,20 +1,31 @@
-import type { AssistantLink, AssistantProduct, AssistantScope } from '@souqly/shared';
+import type { AssistantAction, AssistantLink, AssistantProduct, AssistantScope, AssistantVoice } from '@souqly/shared';
 import { ASSISTANT_MAX_CHARS, ASSISTANT_MAX_TURNS } from '@souqly/shared';
-import { Bot, RotateCcw, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Bot, CheckCircle2, RotateCcw, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp, Zap } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { useAssistantChat, useAssistantFeedback, type AssistantTurn } from '@/api/assistant';
+import { useAssistantAction, useAssistantChat, useAssistantFeedback, type AssistantTurn } from '@/api/assistant';
 import { getErrorCode, getErrorMessage } from '@/api/client';
 import { useFlag } from '@/api/config';
-import { Price, Sheet } from '@/components/ui';
+import { Button, Price, Sheet } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
-type Msg = AssistantTurn & { id: string; links?: AssistantLink[]; products?: AssistantProduct[]; exchangeId?: string; rated?: boolean; error?: boolean };
+type ActionState = 'idle' | 'running' | 'done' | 'failed' | 'dismissed';
+type Msg = AssistantTurn & {
+  id: string;
+  links?: AssistantLink[];
+  products?: AssistantProduct[];
+  actions?: (AssistantAction & { state?: ActionState })[];
+  voice?: AssistantVoice;
+  smart?: boolean;
+  exchangeId?: string;
+  rated?: boolean;
+  error?: boolean;
+};
 
 const SUGGESTIONS: Record<AssistantScope, string[]> = {
-  buyer: ['findGift', 'trackOrder', 'returns', 'cod'],
-  seller: ['today', 'lowStock', 'ordersToShip', 'addProduct'],
+  buyer: ['findGift', 'trackOrder', 'cancelOrder', 'returns', 'cod'],
+  seller: ['today', 'confirmAll', 'packAll', 'lowStock', 'addProduct'],
   admin: ['pending', 'today', 'findStore', 'teach'],
 };
 
@@ -54,6 +65,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
   });
   const chat = useAssistantChat(scope);
   const feedback = useAssistantFeedback();
+  const action = useAssistantAction(scope);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -75,7 +87,11 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     chat.mutate(
       { messages: history, locale: i18n.language.slice(0, 2), page: location.pathname },
       {
-        onSuccess: (r) => setMessages((m) => [...m, { id: uid(), role: 'assistant', text: r.text, links: r.links, products: r.products, exchangeId: r.exchangeId }]),
+        onSuccess: (r) =>
+          setMessages((m) => [
+            ...m,
+            { id: uid(), role: 'assistant', text: r.text, links: r.links, products: r.products, actions: r.actions, voice: r.voice, smart: r.engine === 'smart', exchangeId: r.exchangeId },
+          ]),
         onError: (err) =>
           setMessages((m) => [
             ...m,
@@ -94,6 +110,27 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     if (!m.exchangeId || m.rated) return;
     feedback.mutate({ id: m.exchangeId, helpful });
     setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, rated: true } : x)));
+  };
+
+  const setActionState = (msgId: string, key: string, state: ActionState) =>
+    setMessages((all) => all.map((x) => (x.id === msgId ? { ...x, actions: x.actions?.map((a) => (a.key === key ? { ...a, state } : a)) } : x)));
+
+  const confirmAction = (m: Msg, a: AssistantAction) => {
+    if (action.isPending) return;
+    setActionState(m.id, a.key, 'running');
+    action.mutate(
+      { action: a.input, voice: m.voice ?? 'en' },
+      {
+        onSuccess: (r) => {
+          setActionState(m.id, a.key, r.ok ? 'done' : 'failed');
+          setMessages((all) => [...all, { id: uid(), role: 'assistant', text: r.message, links: r.link ? [r.link] : [], error: !r.ok }]);
+        },
+        onError: (err) => {
+          setActionState(m.id, a.key, 'failed');
+          setMessages((all) => [...all, { id: uid(), role: 'assistant', error: true, text: getErrorMessage(err) }]);
+        },
+      },
+    );
   };
 
   const close = () => setOpen(false);
@@ -166,6 +203,44 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                       ))}
                     </ul>
                   )}
+                  {!!m.actions?.length && (
+                    <ul className="space-y-2">
+                      {m.actions.map((a) => {
+                        const state = a.state ?? 'idle';
+                        return (
+                          <li key={a.key} className={cn('rounded-md border bg-surface p-3 shadow-card', a.danger ? 'border-danger/40' : 'border-primary/40')}>
+                            <p className="flex items-center gap-1.5 text-sm font-semibold">
+                              <Zap className={cn('size-4 shrink-0', a.danger ? 'text-danger' : 'text-accent')} aria-hidden />
+                              {a.title}
+                            </p>
+                            {a.detail && <p className="mt-0.5 text-xs text-fg-muted">{a.detail}</p>}
+                            {state === 'done' ? (
+                              <p className="mt-2 flex items-center gap-1 text-xs font-semibold text-success">
+                                <CheckCircle2 className="size-4" /> {t('assistant.action.done')}
+                              </p>
+                            ) : state === 'dismissed' ? (
+                              <p className="mt-2 text-xs text-fg-muted">{t('assistant.action.dismissed')}</p>
+                            ) : (
+                              <div className="mt-2 flex gap-2">
+                                <Button
+                                  size="sm"
+                                  variant={a.danger ? 'danger' : 'primary'}
+                                  loading={state === 'running'}
+                                  disabled={action.isPending && state !== 'running'}
+                                  onClick={() => confirmAction(m, a)}
+                                >
+                                  {state === 'failed' ? t('assistant.action.retry') : t('assistant.action.confirm')}
+                                </Button>
+                                <Button size="sm" variant="ghost" disabled={state === 'running'} onClick={() => setActionState(m.id, a.key, 'dismissed')}>
+                                  {t('assistant.action.notNow')}
+                                </Button>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                   {!!m.links?.length && (
                     <div className="flex flex-wrap gap-2">
                       {m.links.map((l) => (
@@ -182,6 +257,9 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                   )}
                   {m.exchangeId && (
                     <div className="flex items-center gap-1 text-fg-muted">
+                      {m.smart && (
+                        <span className="me-1 rounded-pill bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">{t('assistant.smartMode')}</span>
+                      )}
                       {m.rated ? (
                         <span className="text-xs">{t('assistant.thanks')}</span>
                       ) : (

@@ -1,11 +1,14 @@
 import {
   PERMISSIONS,
+  assistantActionBodySchema,
   assistantChatSchema,
   assistantFeedbackSchema,
   knowledgeInputSchema,
   knowledgeUpdateSchema,
   objectIdSchema,
+  type AssistantActionInput,
   type AssistantChatInput,
+  type AssistantVoice,
   type AssistantGapDTO,
   type AssistantScope,
   type AssistantStatsDTO,
@@ -25,7 +28,8 @@ import { storeContext } from '../../middleware/storeContext';
 import { validate } from '../../middleware/validate';
 import { can } from '../admin/common';
 import { AssistantExchange, AssistantGap, AssistantKnowledge, type IAssistantKnowledge } from './assistant.model';
-import { chat, rate } from './assistant.service';
+import { clearKnowledgeCache } from './assistant.rules';
+import { chat, rate, runAction } from './assistant.service';
 
 export const assistantRouter = Router();
 
@@ -52,6 +56,17 @@ const body = validate({ body: assistantChatSchema });
 assistantRouter.post('/assistant/chat', optionalAuth, chatLimit, body, chatHandler('buyer'));
 assistantRouter.post('/seller/assistant/chat', requireAuth, storeContext, requirePermission(PERMISSIONS.STORE_DASHBOARD), chatLimit, body, chatHandler('seller'));
 assistantRouter.post('/admin/assistant/chat', ...can(PERMISSIONS.ADMIN_DASHBOARD), chatLimit, body, chatHandler('admin'));
+
+/** Confirmed action cards. Same guards as each area's chat; the services re-check ownership/permissions. */
+const actionHandler = (scope: AssistantScope): RequestHandler =>
+  asyncHandler(async (req, res) => {
+    const { action, voice } = req.body as { action: AssistantActionInput; voice: AssistantVoice };
+    res.json({ data: await runAction(req, scope, action, voice) });
+  });
+const actionBody = validate({ body: assistantActionBodySchema });
+assistantRouter.post('/assistant/action', requireAuth, chatLimit, actionBody, actionHandler('buyer'));
+assistantRouter.post('/seller/assistant/action', requireAuth, storeContext, chatLimit, actionBody, actionHandler('seller'));
+assistantRouter.post('/admin/assistant/action', ...can(PERMISSIONS.ADMIN_DASHBOARD), chatLimit, actionBody, actionHandler('admin'));
 
 assistantRouter.post(
   '/assistant/feedback/:id',
@@ -94,6 +109,7 @@ assistantRouter.post(
   asyncHandler(async (req, res) => {
     const { question, answer, audience, active, gapId } = req.body as z.infer<typeof knowledgeInputSchema> & { gapId?: string };
     const k = await AssistantKnowledge.create({ question, answer, audience, active, createdBy: new Types.ObjectId(req.user!.id) });
+    clearKnowledgeCache();
     if (gapId) await AssistantGap.updateOne({ _id: new Types.ObjectId(gapId) }, { $set: { resolved: true } });
     res.status(201).json({ data: toDTO(k.toObject()) });
   }),
@@ -110,6 +126,7 @@ assistantRouter.patch(
     for (const f of ['question', 'answer', 'audience', 'active'] as const) if (b[f] !== undefined) set[f] = b[f];
     const k = await AssistantKnowledge.findByIdAndUpdate(req.params.id, { $set: set }, { new: true }).lean();
     if (!k) throw notFound('Entry');
+    clearKnowledgeCache();
     res.json({ data: toDTO(k) });
   }),
 );
@@ -121,6 +138,7 @@ assistantRouter.delete(
   asyncHandler(async (req, res) => {
     const r = await AssistantKnowledge.deleteOne({ _id: new Types.ObjectId(req.params.id) });
     if (!r.deletedCount) throw notFound('Entry');
+    clearKnowledgeCache();
     res.json({ data: { ok: true } });
   }),
 );

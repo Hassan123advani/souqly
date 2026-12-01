@@ -1,4 +1,4 @@
-import type { AssistantGapDTO, AssistantReply, AssistantScope, AssistantStatsDTO, KnowledgeDTO, KnowledgeInput } from '@souqly/shared';
+import type { AssistantActionInput, AssistantActionResult, AssistantGapDTO, AssistantReply, AssistantVoice, AssistantScope, AssistantStatsDTO, KnowledgeDTO, KnowledgeInput } from '@souqly/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useActiveStore } from '@/stores/activeStore';
 import { del, get, patch, post } from './client';
@@ -14,6 +14,19 @@ export function useAssistantChat(scope: AssistantScope) {
   return useMutation({
     mutationFn: (input: { messages: AssistantTurn[]; locale: string; page: string }) =>
       post<AssistantReply>(CHAT_URL[scope], input, scope === 'seller' ? cfg(sid ?? undefined) : undefined),
+  });
+}
+
+const ACTION_URL: Record<AssistantScope, string> = { buyer: '/assistant/action', seller: '/seller/assistant/action', admin: '/admin/assistant/action' };
+
+/** Runs an action card after the user taps Confirm; refreshes every cached query (orders, stores...). */
+export function useAssistantAction(scope: AssistantScope) {
+  const sid = useActiveStore((s) => s.storeId);
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { action: AssistantActionInput; voice: AssistantVoice }) =>
+      post<AssistantActionResult>(ACTION_URL[scope], body, scope === 'seller' ? cfg(sid ?? undefined) : undefined),
+    onSuccess: () => void qc.invalidateQueries(),
   });
 }
 
