@@ -60,6 +60,8 @@ Admin: souqly@gmail.com / souqly123 (from server/.env)
 
 - Real products + photos in the demo seed (D-093, 2026-11-26): 194 real products (DummyJSON snapshot) with downloaded/re-hosted photos, new categories (Shoes/Bags/Eyewear, Motorbikes & Cars) and sub-categories, new store Raftar Motors, photo hero/campaign/store banners. Toys + books stores still use SVG art (no photo source yet).
 
+- Souqly Assistant (D-094, 2026-12-01): Gemini chatbot for buyers/sellers/admins with live read-only tools, admin knowledge base + unanswered-questions queue at /admin/assistant, floating widget in all three layouts (en/ur/ar). GEMINI_API_KEY in server/.env and Vercel production. BLOCKER: the owner's AI Studio project has no billing, Gemini answers 403 "free tier not available" until billing is enabled. Next: confirmed write actions (v2); site-wide UX audit against the owner's two guides (website checklist artifact + Norman's 7 principles deck).
+
 ## Previous in-progress notes
 - Backend: follow-ups (coins refund, unreadChats, select-store, COD race, google2fa next, product counts, bulk, riders list, all attributes, newOrderSound) + Phase 9 admin API (docs/api-admin.md).
 - Frontend Phase 7 (notifications center, tracking map, returns, Rider PWA /rider) — owns pages/rider, components/{rider,notifications,tracking,returns}, locales/delivery.

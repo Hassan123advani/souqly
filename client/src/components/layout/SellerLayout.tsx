@@ -21,6 +21,7 @@ import { useLowStockCount, useSellerStore } from '@/api/seller';
 import { useChatUnread } from '@/api/chat';
 import { SellerSidebarFooter } from '@/components/seller/StoreSwitcher';
 import { DashboardShell, type DashNavItem } from './DashboardShell';
+import { AssistantWidget } from '@/components/assistant/AssistantWidget';
 
 export default function SellerLayout() {
   const { t } = useTranslation();
@@ -66,5 +67,5 @@ export default function SellerLayout() {
       tourId: 'settings',
     },
   ];
-  return <DashboardShell area="seller" areaLabel={t('nav.sellerCenter')} nav={nav} sidebarFooter={<SellerSidebarFooter />} />;
+  return <DashboardShell area="seller" areaLabel={t('nav.sellerCenter')} nav={nav} sidebarFooter={<SellerSidebarFooter />} extras={<AssistantWidget scope="seller" />} />;
 }

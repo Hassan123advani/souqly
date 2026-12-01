@@ -28,6 +28,7 @@ configRouter.get(
     // The AI description helper needs an API key even when the flag is on.
     if (!integrations.hasOpenAI) flags.aiDescriptionHelper = false;
     if (!integrations.hasAnthropic) flags.aiAutoReview = false;
+    if (!integrations.hasGemini) flags.aiAssistant = false;
     const payments = paymentAvailability();
     const data: PublicConfig = {
       site,

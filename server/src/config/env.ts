@@ -113,6 +113,9 @@ export const envSchema = z
     /** Automated store/product review (modules/aiReview). Unset = every submission waits for a human admin. */
     ANTHROPIC_API_KEY: str(),
     AI_REVIEW_MODEL: str(),
+    /** Souqly Assistant chatbot (modules/assistant, Google Gemini). Unset = the chat widget is hidden. */
+    GEMINI_API_KEY: str(),
+    GEMINI_MODEL: str(),
     /** Set by the Vercel runtime (build + functions). Only used to default SERVERLESS. */
     VERCEL: str(),
     /**
@@ -232,5 +235,6 @@ export const integrations = {
   hasVapid: !!(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY),
   hasOpenAI: !!e.OPENAI_API_KEY,
   hasAnthropic: !!e.ANTHROPIC_API_KEY,
+  hasGemini: !!e.GEMINI_API_KEY,
 };
 export type Integrations = typeof integrations;

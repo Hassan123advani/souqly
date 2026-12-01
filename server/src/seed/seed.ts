@@ -11,6 +11,7 @@ import { seedOrders } from './orders';
 import { seedDelivery } from './delivery';
 import { seedSocial } from './social';
 import { seedAdminDemo, seedPages } from './admin';
+import { seedAssistantKnowledge } from './assistant';
 import { seedGrowth } from './growth';
 import { seedBilling } from './billing';
 import { clearDemoData } from './clear';
@@ -90,6 +91,7 @@ export async function runSeed(opts: { reset?: boolean; demo?: boolean; productio
   if (opts.reset) await clearDemoData();
   const admin = await ensureSuperAdmin(production);
   const pages = await seedPages();
+  await seedAssistantKnowledge();
   if (!includeDemo) {
     logger.info({ admin, pages }, 'Seed complete (demo users skipped; pass --demo to include them)');
     return;
