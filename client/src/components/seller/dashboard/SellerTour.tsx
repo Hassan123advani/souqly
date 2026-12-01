@@ -45,7 +45,7 @@ export function SellerTour() {
       role="dialog"
       aria-label={t('seller.tour.label')}
       className="z-40 w-[300px] max-w-[calc(100vw-2rem)] animate-fade-in rounded-lg border border-border bg-surface p-4 shadow-pop"
-      style={pos ? { position: 'absolute', top: pos.top, left: Math.max(16, pos.left) } : { position: 'fixed', bottom: 88, insetInlineEnd: 16 }}
+      style={pos ? { position: 'absolute', top: pos.top, left: Math.max(16, Math.min(pos.left, document.documentElement.clientWidth - Math.min(300, document.documentElement.clientWidth - 32) - 16)) } : { position: 'fixed', bottom: 88, insetInlineEnd: 16 }}
     >
       <p className="text-[11px] font-bold uppercase tracking-wide text-accent-700">{t('seller.tour.step', { n: i + 1, total: STEPS.length })}</p>
       <p className="mt-1 text-sm font-bold text-fg">{t(`seller.tour.${step}.title`)}</p>

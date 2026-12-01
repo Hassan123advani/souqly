@@ -21,6 +21,7 @@ const StoresPage = lazy(() => import('@/pages/buyer/StoresPage'));
 const CampaignPage = lazy(() => import('@/pages/buyer/CampaignPage'));
 const BrandPage = lazy(() => import('@/pages/buyer/BrandPage'));
 const CmsStaticPage = lazy(() => import('@/pages/static/CmsStaticPage'));
+const HelpPage = lazy(() => import('@/pages/static/HelpPage'));
 const CmsPage = lazy(() => import('@/pages/static/CmsPage'));
 const SellPage = lazy(() => import('@/pages/static/SellPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
@@ -169,7 +170,7 @@ export function App() {
             <Route path="about" element={<CmsStaticPage page="about" />} />
             <Route path="terms" element={<CmsStaticPage page="terms" />} />
             <Route path="privacy" element={<CmsStaticPage page="privacy" />} />
-            <Route path="help" element={<CmsStaticPage page="help" />} />
+            <Route path="help" element={<HelpPage />} />
             <Route path="pages/:slug" element={<CmsPage />} />
             <Route path="sell" element={<SellPage />} />
 

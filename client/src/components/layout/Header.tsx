@@ -10,6 +10,7 @@ import { SearchBox } from '@/components/catalog/SearchBox';
 import { useCart } from '@/stores/cart';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { HeaderChatLink } from '@/components/chat/HeaderChatLink';
+import { AssistantHeaderButton } from '@/components/assistant/AssistantHeaderButton';
 import { AccountMenu } from './AccountMenu';
 import { LanguageSwitcher, ThemeToggle } from './Switchers';
 
@@ -76,6 +77,7 @@ export function Header() {
             </IconButton>
             <CountBadge count={count} />
           </span>
+          <AssistantHeaderButton />
           <NotificationBell />
           <AccountMenu />
         </nav>

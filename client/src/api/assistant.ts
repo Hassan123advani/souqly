@@ -1,4 +1,4 @@
-import type { AssistantActionInput, AssistantActionResult, AssistantGapDTO, AssistantReply, AssistantVoice, AssistantScope, AssistantStatsDTO, KnowledgeDTO, KnowledgeInput } from '@souqly/shared';
+import type { AssistantActionInput, AssistantActionResult, AssistantGapDTO, HelpFaqDTO, AssistantReply, AssistantVoice, AssistantScope, AssistantStatsDTO, KnowledgeDTO, KnowledgeInput } from '@souqly/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useActiveStore } from '@/stores/activeStore';
 import { del, get, patch, post } from './client';
@@ -34,6 +34,9 @@ export function useAssistantFeedback() {
   return useMutation({ mutationFn: ({ id, helpful }: { id: string; helpful: boolean }) => post(`/assistant/feedback/${id}`, { helpful }) });
 }
 
+/** Public Help Center answers (same knowledge base as the assistant). */
+export const useHelpFaqs = () => useQuery({ queryKey: ['help', 'faqs'], queryFn: () => get<HelpFaqDTO[]>('/help/faqs'), staleTime: 5 * 60_000 });
+
 // ---- admin: teach the assistant ----
 const kKey = ['admin', 'assistant'] as const;
 export const useKnowledge = () => useQuery({ queryKey: [...kKey, 'knowledge'], queryFn: () => get<KnowledgeDTO[]>('/admin/assistant/knowledge') });
@@ -42,7 +45,7 @@ export const useAssistantStats = () => useQuery({ queryKey: [...kKey, 'stats'], 
 
 export function useKnowledgeMutations() {
   const qc = useQueryClient();
-  const done = () => qc.invalidateQueries({ queryKey: kKey });
+  const done = () => Promise.all([qc.invalidateQueries({ queryKey: kKey }), qc.invalidateQueries({ queryKey: ['help'] })]);
   return {
     create: useMutation({ mutationFn: (b: KnowledgeInput & { gapId?: string }) => post<KnowledgeDTO>('/admin/assistant/knowledge', b), onSuccess: done }),
     update: useMutation({ mutationFn: ({ id, ...b }: Partial<KnowledgeInput> & { id: string }) => patch<KnowledgeDTO>(`/admin/assistant/knowledge/${id}`, b), onSuccess: done }),

@@ -56,10 +56,10 @@ const T = {
   pickCancel: {
     en: 'These orders can still be cancelled. Tap Confirm on the one you want to cancel:',
     rur: 'Ye orders abhi cancel ho sakte hain. Jise cancel karna hai us par Confirm dabayein:',
-    ur: 'یہ آرڈر ابھی منسوخ ہو سکتے ہیں۔ جسے منسوخ کرنا ہے اس پر Confirm دبائیں:',
+    ur: 'یہ آرڈر ابھی منسوخ ہو سکتے ہیں۔ جسے منسوخ کرنا ہے اس پر "تصدیق کریں" دبائیں:',
   },
   noneCancellable: { en: 'None of your orders can be cancelled right now.', rur: 'Abhi aap ka koi order cancel nahi ho sakta.', ur: 'ابھی آپ کا کوئی آرڈر منسوخ نہیں ہو سکتا۔' },
-  pickReorder: { en: 'Tap Confirm to put the same items back in your cart:', rur: 'Wahi cheezen dobara cart mein daalne ke liye Confirm dabayein:', ur: 'وہی چیزیں دوبارہ کارٹ میں ڈالنے کے لیے Confirm دبائیں:' },
+  pickReorder: { en: 'Tap Confirm to put the same items back in your cart:', rur: 'Wahi cheezen dobara cart mein daalne ke liye Confirm dabayein:', ur: 'وہی چیزیں دوبارہ کارٹ میں ڈالنے کے لیے "تصدیق کریں" دبائیں:' },
   productsFound: { en: 'Here is what I found:', rur: 'Ye cheezen mili hain:', ur: 'یہ چیزیں ملی ہیں:' },
   productsNone: {
     en: "I couldn't find matching products. Try other words, or browse /categories.",
@@ -99,7 +99,7 @@ const T = {
   approveOffer: {
     en: 'Check each one, then tap Confirm to approve (rejections need a reason, do those in the admin panel):',
     rur: 'Har ek check karein, phir approve ke liye Confirm dabayein (reject ke liye wajah chahiye, wo admin panel se karein):',
-    ur: 'ہر ایک چیک کریں، پھر منظوری کے لیے Confirm دبائیں (مسترد کرنے کی وجہ ایڈمن پینل میں لکھیں):',
+    ur: 'ہر ایک چیک کریں، پھر منظوری کے لیے "تصدیق کریں" دبائیں (مسترد کرنے کی وجہ ایڈمن پینل میں لکھیں):',
   },
   nothingPending: { en: 'Nothing is waiting for review. 🎉', rur: 'Review ke liye kuch nahi ruka. 🎉', ur: 'ریویو کے لیے کچھ نہیں رکا۔ 🎉' },
   storesFound: { en: 'Stores I found:', rur: 'Ye stores mile:', ur: 'یہ اسٹور ملے:' },

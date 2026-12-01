@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "new": "New"
+  },
+  "palette": {
+    "title": "Quick jump",
+    "button": "Search pages…",
+    "placeholder": "Type a page name, e.g. orders, billing…",
+    "hint": "Use the arrow keys and Enter to open a page.",
+    "ask": "Ask the assistant:",
+    "empty": "No page matches. Try another word.",
+    "move": "move",
+    "open": "open"
+  }
+}

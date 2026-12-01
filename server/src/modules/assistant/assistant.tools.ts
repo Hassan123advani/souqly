@@ -152,7 +152,7 @@ const tools: Record<string, Tool> = {
         limit: 24,
       });
       const q = parsed.success ? parsed.data : productListQuerySchema.parse({ q: str(args.query), limit: 24 });
-      const { cards: all } = await listProducts(q);
+      const { cards: all } = await listProducts(q, { skipLog: true }); // assistant queries must not feed public trending
       const cards = await bestMatches(all, q.q ?? '');
       for (const c of cards.slice(0, 6)) {
         if (ctx.products.length < 6 && !ctx.products.some((p) => p.slug === c.slug)) {
@@ -163,12 +163,12 @@ const tools: Record<string, Tool> = {
       return {
         count: cards.length,
         products: cards.slice(0, 6).map((c) => ({
-          title: c.title,
+          title: c.title.slice(0, 80),
           pricePkr: pkr(c.flash?.price ?? c.price),
           discountPct: c.discountPct,
           rating: c.ratingAvg,
           reviews: c.ratingCount,
-          store: c.store.name,
+          store: c.store.name.slice(0, 60),
           freeShipping: c.freeShipping,
           cashOnDelivery: c.cod,
           link: `/p/${c.slug}`,

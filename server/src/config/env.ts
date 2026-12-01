@@ -116,6 +116,8 @@ export const envSchema = z
     /** Souqly Assistant chatbot (modules/assistant, Google Gemini). Unset = the chat widget is hidden. */
     GEMINI_API_KEY: str(),
     GEMINI_MODEL: str(),
+    /** Max Gemini calls per UTC day for all users together; past it the free smart engine answers. */
+    GEMINI_DAILY_BUDGET: int(2000),
     /** Set by the Vercel runtime (build + functions). Only used to default SERVERLESS. */
     VERCEL: str(),
     /**

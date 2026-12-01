@@ -1,4 +1,4 @@
-import { KNOWLEDGE_AUDIENCES, knowledgeInputSchema, type AssistantGapDTO, type KnowledgeAudience, type KnowledgeDTO } from '@souqly/shared';
+import { KNOWLEDGE_AUDIENCES, KNOWLEDGE_TOPICS, knowledgeInputSchema, type AssistantGapDTO, type KnowledgeAudience, type KnowledgeDTO, type KnowledgeTopic } from '@souqly/shared';
 import { BookOpenCheck, MessageCircleQuestion, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,8 +9,8 @@ import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { PageHeader } from '@/components/admin/PageHeader';
 import { Badge, Button, Card, EmptyState, ErrorState, FormField, Input, Modal, Select, Skeleton, Switch, Textarea } from '@/components/ui';
 
-type Draft = { id?: string; gapId?: string; question: string; answer: string; audience: KnowledgeAudience; active: boolean };
-const blank: Draft = { question: '', answer: '', audience: 'all', active: true };
+type Draft = { id?: string; gapId?: string; question: string; answer: string; audience: KnowledgeAudience; topic: KnowledgeTopic; active: boolean };
+const blank: Draft = { question: '', answer: '', audience: 'all', topic: 'other', active: true };
 
 /** Admin: the assistant's knowledge base + the questions it could not answer ("teach the assistant"). */
 export default function AssistantAdminPage() {
@@ -25,6 +25,7 @@ export default function AssistantAdminPage() {
 
   const fail = (e: unknown) => toast.error(getErrorMessage(e));
   const audienceOptions = KNOWLEDGE_AUDIENCES.map((a) => ({ value: a, label: t(`assistant.admin.audiences.${a}`) }));
+  const topicOptions = KNOWLEDGE_TOPICS.map((tp) => ({ value: tp, label: t(`help.topics.${tp}`) }));
 
   function save() {
     if (!draft) return;
@@ -119,12 +120,13 @@ export default function AssistantAdminPage() {
                       <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-fg-muted">{k.answer}</p>
                       <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                         <Badge>{t(`assistant.admin.audiences.${k.audience}`)}</Badge>
+                        <Badge tone="info">{t(`help.topics.${k.topic}`)}</Badge>
                         {!k.active && <Badge tone="warning">{t('assistant.admin.active')}: ✕</Badge>}
                         {t('assistant.admin.hits', { count: k.hits })}
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1">
-                      <Button size="sm" variant="ghost" aria-label={t('assistant.admin.edit')} onClick={() => setDraft({ id: k.id, question: k.question, answer: k.answer, audience: k.audience, active: k.active })}>
+                      <Button size="sm" variant="ghost" aria-label={t('assistant.admin.edit')} onClick={() => setDraft({ id: k.id, question: k.question, answer: k.answer, audience: k.audience, topic: k.topic, active: k.active })}>
                         <Pencil className="size-4" />
                       </Button>
                       <Button size="sm" variant="ghost" aria-label={t('common.delete')} onClick={() => setToDelete(k)}>
@@ -162,9 +164,14 @@ export default function AssistantAdminPage() {
             <FormField label={t('assistant.admin.answer')} required>
               <Textarea rows={6} value={draft.answer} maxLength={3000} onChange={(e) => setDraft({ ...draft, answer: e.target.value })} />
             </FormField>
-            <FormField label={t('assistant.admin.audience')}>
-              <Select value={draft.audience} onValueChange={(v) => setDraft({ ...draft, audience: v as KnowledgeAudience })} options={audienceOptions} />
-            </FormField>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={t('assistant.admin.audience')}>
+                <Select value={draft.audience} onValueChange={(v) => setDraft({ ...draft, audience: v as KnowledgeAudience })} options={audienceOptions} />
+              </FormField>
+              <FormField label={t('assistant.admin.topic')} hint={t('assistant.admin.topicHint')}>
+                <Select value={draft.topic} onValueChange={(v) => setDraft({ ...draft, topic: v as KnowledgeTopic })} options={topicOptions} />
+              </FormField>
+            </div>
             <Switch label={t('assistant.admin.active')} checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} />
             {error && <p className="text-sm text-danger">{error}</p>}
           </div>
