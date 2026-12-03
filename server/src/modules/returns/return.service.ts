@@ -219,7 +219,7 @@ export async function approveReturn(req: Request, id: string, note?: string) {
 
 export async function rejectReturn(req: Request, id: string, note: string) {
   const r = await move(req, id, ['requested'], 'rejected', note);
-  await transitionOrder(r.orderId, 'delivered', sellerActor(req), { storeId: req.store!._id, req, note: 'Return rejected' }).catch((err) => logger.warn({ err }, 'Order revert after return reject failed'));
+  await transitionOrder(r.orderId, 'delivered', sellerActor(req), { storeId: req.store!._id, req, note: 'Return rejected', silent: true }).catch((err) => logger.warn({ err }, 'Order revert after return reject failed'));
   void notify({ userId: r.buyerId, type: 'return.rejected', title: 'Return rejected', body: `Your return for order ${r.orderNumber} was rejected: ${note}`, link: `/account/returns/${String(r._id)}` });
   return toDTO(r, { withBuyer: true });
 }
