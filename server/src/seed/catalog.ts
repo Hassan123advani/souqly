@@ -541,10 +541,10 @@ async function seedHome(): Promise<boolean> {
       const photos = await photosByTitle(h.photos);
       const svg =
         photos.length >= 2
-          ? heroPhotoArt({ title: h.title, subtitle: h.subtitle, eyebrow: h.eyebrow, from: h.colors[0], to: h.colors[1], photos, badge: 'badge' in h ? h.badge : undefined })
-          : heroArt(h.title, h.subtitle, h.colors[0], h.colors[1], h.motif);
+          ? heroPhotoArt({ title: h.title, subtitle: h.subtitle, eyebrow: h.eyebrow, from: h.colors[0], to: h.colors[1], photos, badge: 'badge' in h ? h.badge : undefined, textFree: true })
+          : heroArt(h.title, h.subtitle, h.colors[0], h.colors[1], h.motif, true);
       const img = await putSvg(`seed/home/hero-${h.key}.svg`, svg);
-      return { image: img.url, title: h.title, subtitle: h.subtitle, ctaText: h.ctaText, ctaLink: h.ctaLink, theme: h.theme };
+      return { image: img.url, title: h.title, subtitle: h.subtitle, ctaText: h.ctaText, ctaLink: h.ctaLink, theme: h.theme, overlay: true, i18n: h.i18n };
     }),
   );
   await HomeContent.create({
@@ -600,8 +600,8 @@ async function seedCampaignDocs(cats: Map<string, CategoryDoc>): Promise<number>
     const photos = await photosByTitle(c.photos);
     const svg =
       photos.length >= 2
-        ? heroPhotoArt({ title: c.name, subtitle: c.description, eyebrow: c.eyebrow, from: c.colors[0], to: c.colors[1], photos, badge: 'badge' in c ? c.badge : undefined })
-        : heroArt(c.name, c.description, c.colors[0], c.colors[1], c.motif);
+        ? heroPhotoArt({ title: c.name, subtitle: c.description, eyebrow: c.eyebrow, from: c.colors[0], to: c.colors[1], photos, badge: 'badge' in c ? c.badge : undefined, textFree: true })
+        : heroArt(c.name, c.description, c.colors[0], c.colors[1], c.motif, true);
     const banner = await putSvg(`seed/campaigns/${c.slug}.svg`, svg);
     await Campaign.create({
       slug: c.slug,
