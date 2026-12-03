@@ -15,6 +15,13 @@ export interface ICheckout {
   totals: { itemsSubtotal: number; shippingTotal: number; discountTotal: number; coins: number; total: number };
   vouchers: { platform?: string; store: string[] };
   orderIds: Types.ObjectId[];
+  /** What this attempt has reserved so far; lets the recovery sweep undo a crashed checkout (code review M1). */
+  progress?: {
+    vouchers: Types.ObjectId[];
+    stock: { productId: Types.ObjectId; variantId: Types.ObjectId; storeId: Types.ObjectId; qty: number }[];
+    flash: { saleId: Types.ObjectId; productId: Types.ObjectId; qty: number }[];
+    coins: number;
+  };
   demo: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -38,12 +45,25 @@ const checkoutSchema = new Schema<ICheckout>(
     },
     vouchers: { platform: String, store: { type: [String], default: [] } },
     orderIds: { type: [Schema.Types.ObjectId], default: [] },
+    progress: {
+      type: new Schema(
+        {
+          vouchers: { type: [Schema.Types.ObjectId], default: [] },
+          stock: { type: [{ productId: Schema.Types.ObjectId, variantId: Schema.Types.ObjectId, storeId: Schema.Types.ObjectId, qty: Number, _id: false }], default: [] },
+          flash: { type: [{ saleId: Schema.Types.ObjectId, productId: Schema.Types.ObjectId, qty: Number, _id: false }], default: [] },
+          coins: { type: Number, default: 0 },
+        },
+        { _id: false },
+      ),
+      default: undefined,
+    },
     demo: { type: Boolean, default: false, index: true },
   },
   { timestamps: true },
 );
 checkoutSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true });
 checkoutSchema.index({ userId: 1, createdAt: -1 });
+checkoutSchema.index({ state: 1, createdAt: 1 });
 
 export const Checkout = model<ICheckout>('Checkout', checkoutSchema);
 export type CheckoutDoc = HydratedDocument<ICheckout>;
