@@ -135,4 +135,21 @@ describe('POS API', () => {
     expect((await Product.findById(itemA.productId).lean())!.variants[0]!.stock).toBe(4);
     expect((await b.agent.get(api('/seller/pos/shifts')).set('x-store-id', String(a.store._id))).status).toBe(403);
   });
+
+  it('L7: sync rejects another cashier shift, sales outside the shift window and sales older than 7 days', async () => {
+    const s = await makeSeller('POS Window');
+    await setPlan(s.store._id, 'pro');
+    const item = await makeItem(s.store._id, 10_000, 20);
+    const cashier = await addStaff(s.store._id, 'CASHIER');
+    const myShift = (await s.agent.post(api('/seller/pos/shifts/open')).send({ openingCash: 0 })).body.data.id;
+    const day = 24 * 3600_000;
+    const old = { ...sale(item.variantId, { price: 10_000 }), createdAt: new Date(Date.now() - 8 * day).toISOString() };
+    const beforeShift = { ...sale(item.variantId, { price: 10_000, shiftId: myShift }), createdAt: new Date(Date.now() - 2 * day).toISOString() };
+    const ok = sale(item.variantId, { price: 10_000, shiftId: myShift });
+    const res = await s.agent.post(api('/seller/pos/sales')).send({ sales: [old, beforeShift, ok] });
+    expect(res.body.data.results.map((r: { status: string; error?: { code: string } }) => r.error?.code ?? r.status)).toEqual(['INVALID_DATE', 'SHIFT_MISMATCH', 'created']);
+    // A cashier cannot attach sales to the owner's shift.
+    const other = await cashier.agent.post(api('/seller/pos/sales')).send({ sales: [sale(item.variantId, { price: 10_000, shiftId: myShift })] });
+    expect(other.body.data.results[0].error.code).toBe('SHIFT_NOT_FOUND');
+  });
 });
