@@ -199,15 +199,24 @@ export async function deliverOrder(req: Request, orderId: string, input: Deliver
     { upsert: true, new: true },
   );
   const now = new Date();
-  if (session.otpLockedUntil && session.otpLockedUntil > now) {
-    throw new AppError(423, 'OTP_LOCKED', 'Too many wrong codes. Try again later.', { lockedUntil: session.otpLockedUntil.toISOString() });
+  // Code review M6: reserve one attempt atomically BEFORE checking the code, so parallel guesses cannot
+  // all slip past the lock. An expired lock resets the counter first.
+  await DeliverySession.updateOne({ _id: session._id, otpLockedUntil: { $lte: now } }, { $set: { otpAttempts: 0, otpLockedUntil: null } });
+  const reserved = await DeliverySession.findOneAndUpdate(
+    { _id: session._id, otpAttempts: { $lt: OTP_MAX_ATTEMPTS }, otpLockedUntil: null },
+    { $inc: { otpAttempts: 1 } },
+    { new: true },
+  );
+  if (!reserved) {
+    const cur = await DeliverySession.findById(session._id).select('otpLockedUntil').lean();
+    throw new AppError(423, 'OTP_LOCKED', 'Too many wrong codes. Try again later.', cur?.otpLockedUntil ? { lockedUntil: cur.otpLockedUntil.toISOString() } : undefined);
   }
+  session = reserved;
   const ok = safeEqual(sha256(`${o._id}:${input.otp}`), o.deliveryOtpHash);
   if (!ok) {
-    session = (await DeliverySession.findOneAndUpdate({ _id: session._id }, { $inc: { otpAttempts: 1 } }, { new: true }))!;
     if (session.otpAttempts >= OTP_MAX_ATTEMPTS) {
       const until = new Date(now.getTime() + OTP_LOCK_MS);
-      await DeliverySession.updateOne({ _id: session._id }, { $set: { otpLockedUntil: until, otpAttempts: 0 } });
+      await DeliverySession.updateOne({ _id: session._id }, { $set: { otpLockedUntil: until } });
       await audit({ action: 'delivery.otp_locked', req, actorRole: 'rider', targetType: 'Order', targetId: o._id, storeId: o.storeId, meta: { number: o.number } });
       throw new AppError(423, 'OTP_LOCKED', 'Too many wrong codes. Try again in 15 minutes.', { lockedUntil: until.toISOString() });
     }

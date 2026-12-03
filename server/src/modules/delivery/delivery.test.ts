@@ -95,6 +95,18 @@ describe('rider deliveries', () => {
     expect(res.body.data).toMatchObject({ status: 'failed_delivery', active: false, rider: null, lastLocation: null });
   });
 
+  it('parallel wrong OTP guesses are limited to 5 attempts (code review M6)', async () => {
+    const o = await shippedOrder(buyer, sellerA, item, String(riderA.member._id));
+    await riderA.agent.post(api(`/rider/deliveries/${o.orderId}/start`));
+    const wrong = o.otp === '0000' ? '1111' : '0000';
+    const res = await Promise.all(Array.from({ length: 12 }, () => riderA.agent.post(api(`/rider/deliveries/${o.orderId}/deliver`)).send({ otp: wrong })));
+    expect(res.filter((r) => r.status === 400).length).toBe(4); // attempts 1-4 answer "wrong code"
+    expect(res.filter((r) => r.status === 423).length).toBe(8); // the 5th locks, the rest are refused without being checked
+    const s = await DeliverySession.findOne({ orderId: o.orderId }).lean();
+    expect(s!.otpAttempts).toBe(5);
+    expect(s!.otpLockedUntil).toBeTruthy();
+  });
+
   it('wrong OTP fails and locks after 5 tries; right OTP delivers, records COD + earnings; seller settles cash', async () => {
     const o = await shippedOrder(buyer, sellerA, item, String(riderA.member._id));
     await riderA.agent.post(api(`/rider/deliveries/${o.orderId}/start`));
