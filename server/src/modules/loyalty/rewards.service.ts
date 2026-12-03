@@ -10,7 +10,7 @@ import { User } from '../users/user.model';
 import { credit } from '../wallet/wallet.service';
 import { changeCoins } from './coins.service';
 import { isFlagOn } from './flags';
-import { GiftCard, ReferralReward } from './loyalty.models';
+import { CoinTransaction, GiftCard, ReferralReward } from './loyalty.models';
 import { coinsForOrderTotal } from './redemption';
 
 const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
@@ -23,6 +23,29 @@ export async function earnCoinsForOrder(order: Pick<OrderLean, '_id' | 'buyerId'
   const r = await changeCoins({ userId: order.buyerId, amount: coins, reason: 'order', ref: `order:${order._id}` });
   if (r.applied) void notifySafe({ userId: String(order.buyerId), type: 'coins.earned', title: `You earned ${coins} coins`, body: `Thanks for order ${order.number}.`, link: '/account/coins' });
   return r.applied ? coins : 0;
+}
+
+/**
+ * Code review M3: coins earned on a delivered order are taken back in proportion to what was refunded.
+ * `returnedValue` / `subtotal` is the returned share; idempotent per return (`order-clawback:<order>:<return>`),
+ * never more than was earned in total and never below a zero balance. Never throws.
+ */
+export async function clawbackOrderCoins(order: Pick<OrderLean, '_id' | 'buyerId' | 'total' | 'subtotal'>, returnId: string | Types.ObjectId, returnedValue: number): Promise<number> {
+  try {
+    const earned = await CoinTransaction.findOne({ userId: order.buyerId, ref: `order:${order._id}`, state: 'done' }).select('amount').lean();
+    if (!earned || earned.amount <= 0 || order.subtotal <= 0) return 0;
+    const prior = await CoinTransaction.find({ userId: order.buyerId, ref: { $regex: `^order-clawback:${String(order._id)}:` }, state: 'done' }).select('amount').lean();
+    const alreadyTaken = prior.reduce((sum, t) => sum - t.amount, 0);
+    const wanted = Math.min(Math.floor((earned.amount * Math.min(returnedValue, order.subtotal)) / order.subtotal), earned.amount - alreadyTaken);
+    const balance = (await User.findById(order.buyerId).select('coins').lean())?.coins ?? 0;
+    const claw = Math.min(wanted, balance);
+    if (claw <= 0) return 0;
+    const r = await changeCoins({ userId: order.buyerId, amount: -claw, reason: 'order_clawback', ref: `order-clawback:${String(order._id)}:${String(returnId)}` });
+    return r.applied ? claw : 0;
+  } catch (err) {
+    logger.error({ err, order: String(order._id) }, 'Coin clawback failed');
+    return 0;
+  }
 }
 
 /**

@@ -1,3 +1,4 @@
+import { clawbackOrderCoins } from '../loyalty/rewards.service';
 import { DEFAULT_RETURN_DAYS, type CreateReturnInput, type ReturnListQuery, type ReturnRequestDTO, type ReturnStatus } from '@souqly/shared';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
@@ -239,10 +240,12 @@ export async function receiveReturn(req: Request, id: string, note?: string) {
 }
 
 /** Coins spent on the order go back proportionally to the returned item value (idempotent per order). */
-export async function refundReturnCoins(r: Pick<ReturnRequestLean, 'orderId' | 'items'>): Promise<void> {
-  const order = await Order.findById(r.orderId).select('buyerId coinsUsed discounts subtotal').lean();
+export async function refundReturnCoins(r: Pick<ReturnRequestLean, '_id' | 'orderId' | 'items'>): Promise<void> {
+  const order = await Order.findById(r.orderId).select('buyerId coinsUsed discounts subtotal total').lean();
   if (!order) return;
-  await refundOrderCoins(order, r.items.reduce((s, i) => s + i.price * i.qty, 0));
+  const value = r.items.reduce((s, i) => s + i.price * i.qty, 0);
+  await refundOrderCoins(order, value);
+  await clawbackOrderCoins(order, r._id, value); // coins earned on the delivered order go back too (M3)
 }
 
 /** Credits the buyer's wallet once (wallet ref `refund:<returnId>` is idempotent), then marks refunded. */
