@@ -11,6 +11,7 @@ import {
   Car,
   Circle,
   Coffee,
+  Crown,
   CookingPot,
   Droplets,
   Dumbbell,
@@ -27,6 +28,7 @@ import {
   Heart,
   House,
   Keyboard,
+  Layers,
   Lamp,
   Laptop,
   Microwave,
@@ -71,6 +73,8 @@ import { CategoryArt, hasCategoryArt } from './CategoryArt';
  */
 const ICONS: Record<string, LucideIcon> = {
   Archive,
+  Crown,
+  Layers,
   Baby,
   Backpack,
   BatteryCharging,
@@ -136,8 +140,18 @@ const ICONS: Record<string, LucideIcon> = {
 /** Icon names an admin can pick for a category (keys of the curated registry). */
 export const CATEGORY_ICON_NAMES = Object.keys(ICONS);
 
-export function CategoryIcon({ name, className }: { name?: string; className?: string }) {
-  const Icon = (name && ICONS[name]) || Tag;
+/** Sub-categories that share one stored icon get their own distinct glyph (display-only override). */
+const SLUG_ICONS: Record<string, string> = {
+  'kids-clothing': 'Baby',
+  'kurta-shalwar': 'Sparkle',
+  'kurtas-kurtis': 'Flower2',
+  'mens-tshirts': 'Layers',
+  'womens-dresses': 'Crown',
+  sportswear: 'Trophy',
+};
+
+export function CategoryIcon({ name, slug, className }: { name?: string; slug?: string; className?: string }) {
+  const Icon = (slug && ICONS[SLUG_ICONS[slug] ?? '']) || (name && ICONS[name]) || Tag;
   return <Icon className={className} aria-hidden />;
 }
 
@@ -175,22 +189,18 @@ export function CategoryTile({
     >
       <span
         className={cn(
-          'relative grid place-items-center rounded-t-[999px] rounded-b-lg border border-border bg-surface shadow-sm transition-[transform,box-shadow,border-color] duration-250 ease-souq',
-          'group-hover:-translate-y-0.5 group-hover:border-[color:var(--cat,rgb(var(--primary)))] group-hover:shadow-card',
-          size === 'md' ? 'aspect-[5/6] w-full max-w-[88px]' : 'size-14',
+          'relative grid place-items-center overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 transition-[transform,box-shadow] duration-250 ease-souq dark:ring-white/10',
+          'group-hover:-translate-y-0.5 group-hover:scale-105 group-hover:shadow-card group-active:scale-100',
+          size === 'md' ? 'size-16 sm:size-[72px]' : 'size-14',
         )}
+        style={{ background: 'linear-gradient(145deg, color-mix(in srgb, var(--cat, rgb(var(--primary))) 8%, white), color-mix(in srgb, var(--cat, rgb(var(--primary))) 22%, white))' }}
       >
-        <span
-          className="absolute inset-1.5 rounded-t-[999px] rounded-b-md opacity-[0.12] transition-opacity group-hover:opacity-20"
-          style={{ background: 'var(--cat, rgb(var(--primary)))' }}
-          aria-hidden
-        />
         {art ? (
-          <CategoryArt slug={art} className={cn('relative drop-shadow-sm', size === 'md' ? 'size-10' : 'size-8')} />
+          <CategoryArt slug={art} className={cn('relative drop-shadow-sm', size === 'md' ? 'size-11 sm:size-12' : 'size-9')} />
         ) : (
           <CategoryIcon
             name={icon}
-            className={cn('relative text-[color:var(--cat,rgb(var(--primary-700)))] dark:text-fg', size === 'md' ? 'size-7' : 'size-6')}
+            className={cn('relative text-[color:var(--cat,rgb(var(--primary-700)))]', size === 'md' ? 'size-7' : 'size-6')}
           />
         )}
       </span>

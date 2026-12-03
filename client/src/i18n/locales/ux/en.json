@@ -11,5 +11,10 @@
     "empty": "No page matches. Try another word.",
     "move": "move",
     "open": "open"
+  },
+  "quickView": {
+    "button": "Quick view",
+    "details": "View full details",
+    "aria": "Quick view of {{title}}"
   }
 }

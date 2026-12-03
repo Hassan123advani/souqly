@@ -74,7 +74,7 @@ export default function CategoryPage() {
                       to={`/c/${c.slug}`}
                       className="inline-flex h-10 items-center gap-2 rounded-pill border border-border bg-surface pe-4 ps-3 text-sm font-medium text-fg transition hover:border-primary-500 hover:bg-primary-50 hover:text-primary-800"
                     >
-                      <CategoryIcon name={c.icon} className="size-4 text-primary-700" />
+                      <CategoryIcon name={c.icon} slug={c.slug} className="size-4 text-primary-700" />
                       {localized(c.name)}
                     </Link>
                   </li>
