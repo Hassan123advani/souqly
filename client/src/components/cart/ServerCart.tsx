@@ -1,10 +1,10 @@
 import { useNavigate } from 'react-router-dom';
-import { useIsMutating } from '@tanstack/react-query';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Bookmark, ShoppingCart, Trash2 } from 'lucide-react';
 import type { CartDTO, CartItemDTO } from '@souqly/shared';
-import { allCartItems, useRemoveCartItem, useSelectAll, useSelectStore, useUpdateCartItem } from '@/api/cart';
+import { allCartItems, serverAddItem, useRemoveCartItem, useSelectAll, useSelectStore, useUpdateCartItem } from '@/api/cart';
 import { getErrorMessage } from '@/api/client';
 import { Alert, Button, Card, Checkbox } from '@/components/ui';
 import { money } from '@/lib/format';
@@ -34,6 +34,7 @@ export function useIssueText() {
 export function ServerCart({ cart }: { cart: CartDTO }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const busy = useIsMutating() > 0;
   const update = useUpdateCartItem();
   const remove = useRemoveCartItem();
@@ -51,13 +52,23 @@ export function ServerCart({ cart }: { cart: CartDTO }) {
   const s = cart.summary;
   const onError = (e: unknown) => toast.error(getErrorMessage(e));
 
+  /** Removing is easy to do by accident on a phone: say what happened and offer to put the item back. */
+  const removeWithUndo = (i: CartItemDTO) =>
+    remove.mutate(i.id, {
+      onError,
+      onSuccess: () =>
+        toast(t('cart.removedToast'), {
+          action: { label: t('cart.undo'), onClick: () => void serverAddItem(qc, { productId: i.productId, variantId: i.variantId, qty: i.qty }).catch(onError) },
+        }),
+    });
+
   const lineActions = (i: CartItemDTO) => (
     <>
       <LineAction disabled={busy} onClick={() => update.mutate({ id: i.id, savedForLater: true }, { onError, onSuccess: () => toast.success(t('cart.savedToast')) })}>
         <Bookmark />
         <span className="hidden sm:inline">{t('cart.saveForLater')}</span>
       </LineAction>
-      <LineAction danger disabled={busy} onClick={() => remove.mutate(i.id, { onError })}>
+      <LineAction danger disabled={busy} onClick={() => removeWithUndo(i)}>
         <Trash2 />
         <span className="hidden sm:inline">{t('cart.remove')}</span>
       </LineAction>
