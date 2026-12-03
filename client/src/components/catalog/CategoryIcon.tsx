@@ -148,6 +148,9 @@ const SLUG_ICONS: Record<string, string> = {
   'mens-tshirts': 'Layers',
   'womens-dresses': 'Crown',
   sportswear: 'Trophy',
+  fashion: 'Shirt',
+  electronics: 'Headphones',
+  'home-and-kitchen': 'Lamp',
 };
 
 export function CategoryIcon({ name, slug, className }: { name?: string; slug?: string; className?: string }) {

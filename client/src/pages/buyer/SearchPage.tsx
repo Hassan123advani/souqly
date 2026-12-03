@@ -54,7 +54,7 @@ function PopularCategories() {
         {isLoading || !data
           ? Array.from({ length: 8 }).map((_, i) => (
               <li key={i}>
-                <Skeleton className="mx-auto aspect-[5/6] w-full max-w-[88px] rounded-t-[999px]" />
+                <Skeleton className="mx-auto size-16 rounded-2xl sm:size-[72px]" />
               </li>
             ))
           : data.slice(0, 16).map((c) => (

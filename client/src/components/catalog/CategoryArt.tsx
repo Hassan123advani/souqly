@@ -169,12 +169,17 @@ const ART: Record<string, (p: string) => ReactNode> = {
   ),
 };
 
-export const hasCategoryArt = (slug?: string): boolean => !!slug && slug in ART;
+/** Extra category slugs that reuse another category's artwork (e.g. broad umbrella categories). */
+const ALIASES: Record<string, string> = { fashion: 'womens-fashion', electronics: 'electronic-devices', 'home-and-kitchen': 'home-living' };
+const resolve = (slug?: string): string | undefined => (slug ? (slug in ART ? slug : ALIASES[slug]) : undefined);
+
+export const hasCategoryArt = (slug?: string): boolean => !!resolve(slug);
 
 export function CategoryArt({ slug, className }: { slug: string; className?: string }) {
-  const render = ART[slug];
-  if (!render) return null;
-  const p = `ca-${slug}-`;
+  const key = resolve(slug);
+  const render = key ? ART[key] : undefined;
+  if (!render || !key) return null;
+  const p = `ca-${key}-`;
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden focusable="false">
       {render(p)}

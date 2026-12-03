@@ -215,7 +215,7 @@ export default function HomePage() {
             {home.isPending
               ? Array.from({ length: 12 }).map((_, i) => (
                   <li key={i} className="flex flex-col items-center gap-2">
-                    <Skeleton className="aspect-[5/6] w-full max-w-[88px] rounded-t-[999px] rounded-b-lg" />
+                    <Skeleton className="mx-auto size-16 rounded-2xl sm:size-[72px]" />
                     <Skeleton className="h-2.5 w-3/4" />
                   </li>
                 ))
