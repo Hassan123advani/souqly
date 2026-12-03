@@ -32,6 +32,24 @@ describe('voucher per-user limit (code review H2)', () => {
   });
 });
 
+describe('voucher release on cancel (code review L7)', () => {
+  it('cancelling the whole checkout gives the voucher redemption back', async () => {
+    const b = await makeBuyer();
+    const s = await makeSeller('Cancel Voucher Store');
+    const item = await makeItem(s.store._id, 100_000, 10);
+    await b.agent.post(api('/cart/items')).send({ productId: item.productId, variantId: item.variantId, qty: 1 });
+    expect((await b.agent.post(api('/cart/vouchers')).send({ code: 'ONCEONLY' })).status).toBe(200);
+    const placed = await b.agent.post(api('/checkout')).send({ addressId: b.addressId, paymentMethod: 'cod', idempotencyKey: key() });
+    expect(placed.status).toBe(201);
+    const before = (await Voucher.findOne({ code: 'ONCEONLY' }).lean())!.usedCount;
+    expect(await VoucherUsage.countDocuments({ userId: b.user._id })).toBe(1);
+    const cancel = await b.agent.post(api(`/orders/${placed.body.data.orders[0].number}/cancel`)).send({ reason: 'changed my mind' });
+    expect(cancel.status).toBe(200);
+    expect(await VoucherUsage.countDocuments({ userId: b.user._id })).toBe(0);
+    expect((await Voucher.findOne({ code: 'ONCEONLY' }).lean())!.usedCount).toBe(before - 1);
+  });
+});
+
 describe('flash-sale quantityLimit (code review H3)', () => {
   it('the quote prices only the remaining flash units at the flash price', async () => {
     const b = await makeBuyer();

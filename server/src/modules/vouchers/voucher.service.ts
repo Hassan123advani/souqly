@@ -118,6 +118,22 @@ export async function releaseUserVoucherUses(checkoutId: Types.ObjectId): Promis
   await VoucherUsage.deleteMany({ checkoutId });
 }
 
+/**
+ * Code review L7: when every order of a checkout is cancelled the voucher redemptions are given back
+ * (per-user claim and global usedCount). Idempotent: each usage row is deleted once and only then released.
+ */
+export async function releaseVoucherUsesForCheckout(checkoutId: Types.ObjectId): Promise<number> {
+  const rows = await VoucherUsage.find({ checkoutId }).select('_id voucherId').lean();
+  let released = 0;
+  for (const row of rows) {
+    if ((await VoucherUsage.deleteOne({ _id: row._id })).deletedCount === 1) {
+      await releaseVoucherUse(row.voucherId);
+      released++;
+    }
+  }
+  return released;
+}
+
 export async function releaseVoucherUse(voucherId: Types.ObjectId): Promise<void> {
   await Voucher.updateOne({ _id: voucherId, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } });
 }
