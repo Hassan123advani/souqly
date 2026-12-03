@@ -5,6 +5,7 @@ import { useBrands, useCategoryTree } from '@/api/catalog';
 import { Seo } from '@/components/layout/Seo';
 import { Container, ErrorState, SectionHeader, Skeleton } from '@/components/ui';
 import { CategoryIcon } from '@/components/catalog/CategoryIcon';
+import { CategoryArt, hasCategoryArt } from '@/components/catalog/CategoryArt';
 import { CategoryBrowser } from '@/components/catalog/CategoryBrowser';
 import { useLocalized } from '@/lib/catalog';
 
@@ -59,12 +60,21 @@ export default function CategoriesPage() {
             {data.map((c) => (
               <li key={c.id} className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-shadow hover:shadow-card">
                 <Link to={`/c/${c.slug}`} className="group flex items-center gap-3 p-4">
-                  <span
-                    className="grid size-12 shrink-0 place-items-center rounded-t-[1.5rem] rounded-b-lg text-white shadow-sm"
-                    style={{ background: c.color ?? 'rgb(var(--primary))' }}
-                  >
-                    <CategoryIcon name={c.icon} className="size-6" />
-                  </span>
+                  {hasCategoryArt(c.slug) ? (
+                    <span
+                      className="grid size-14 shrink-0 place-items-center rounded-2xl shadow-sm ring-1 ring-black/5 transition duration-250 ease-souq group-hover:scale-105"
+                      style={{ background: `linear-gradient(145deg, color-mix(in srgb, ${c.color ?? '#0E5E5A'} 8%, white), color-mix(in srgb, ${c.color ?? '#0E5E5A'} 22%, white))` }}
+                    >
+                      <CategoryArt slug={c.slug} className="size-10" />
+                    </span>
+                  ) : (
+                    <span
+                      className="grid size-12 shrink-0 place-items-center rounded-2xl text-white shadow-sm"
+                      style={{ background: c.color ?? 'rgb(var(--primary))' }}
+                    >
+                      <CategoryIcon name={c.icon} slug={c.slug} className="size-6" />
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-base font-bold text-fg group-hover:text-primary-700">{localized(c.name)}</span>
                     <span className="text-xs text-fg-muted">{t('catalog.subCount', { n: c.children.length })}</span>
