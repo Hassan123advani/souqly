@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PageSpinner } from '@/components/ui';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { TopBar } from './TopBar';
 import { BottomNav } from './BottomNav';
 import { AssistantWidget } from '@/components/assistant/AssistantWidget';
 import { AnnouncementBar, BackToTop, OfflineNotice, SecurityBanner } from './Banners';
@@ -20,6 +21,7 @@ export function MarketplaceLayout() {
       </a>
       <OfflineNotice />
       <AnnouncementBar />
+      <TopBar />
       <Header />
       <SecurityBanner />
       <main id="main" className="flex-1 pb-24 md:pb-0">

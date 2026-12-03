@@ -9,6 +9,7 @@ import { Badge, Button, Container, ErrorState, SectionHeader, Skeleton } from '@
 import { HeroCarousel } from '@/components/home/HeroCarousel';
 import { FlashSaleStrip } from '@/components/home/FlashSaleStrip';
 import { CategoryTile } from '@/components/catalog/CategoryIcon';
+import { BrandStrip } from '@/components/home/BrandStrip';
 import { ProductRail, Rail } from '@/components/product/Rail';
 import { LoadMore, ProductGrid, ProductGridSkeleton } from '@/components/product/ProductGrid';
 import { StoreCard, StoreCardSkeleton } from '@/components/product/StoreCard';
@@ -268,6 +269,7 @@ export default function HomePage() {
           })
         )}
 
+        <BrandStrip />
         <RecentlyViewed />
         <JustForYou />
 
