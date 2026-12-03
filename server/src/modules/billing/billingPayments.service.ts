@@ -56,12 +56,18 @@ export async function payInvoice(req: Request, invoiceId: string, input: PayInvo
   return startGateway(req, invoiceId, input.provider);
 }
 
+/** Replaying an idempotency key is only valid for the same invoice (billing review L5). */
+function replayOf(prior: BillingPaymentLean, invoiceId: string) {
+  if (String(prior.invoiceId) !== String(invoiceId)) throw new AppError(409, 'IDEMPOTENCY_KEY_REUSED', 'This idempotency key was already used for a different invoice');
+  return { payment: paymentDTO(prior), invoice: null, replay: true };
+}
+
 /** Atomic internal transfer from the seller's available Souqly balance (full amount due only). */
 async function payFromBalance(req: Request, invoiceId: string, idempotencyKey?: string) {
   const storeId = req.store!._id;
   if (idempotencyKey) {
     const prior = await BillingPayment.findOne({ storeId, idempotencyKey }).lean<BillingPaymentLean>();
-    if (prior) return { payment: paymentDTO(prior), invoice: null, replay: true };
+    if (prior) return replayOf(prior, invoiceId);
   }
   const inv = await ownInvoice(storeId, invoiceId);
   await ensureSubscription(storeId);
@@ -88,7 +94,7 @@ async function payFromBalance(req: Request, invoiceId: string, idempotencyKey?: 
   } catch (err) {
     if (isDuplicateKey(err) && idempotencyKey) {
       const prior = await BillingPayment.findOne({ storeId, idempotencyKey }).lean<BillingPaymentLean>();
-      if (prior) return { payment: paymentDTO(prior), invoice: null, replay: true };
+      if (prior) return replayOf(prior, invoiceId);
     }
     throw err;
   }
