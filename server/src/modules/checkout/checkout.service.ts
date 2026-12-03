@@ -18,8 +18,7 @@ import { releaseAll, reserveAll, writeStockMovement, type StockLine } from '../o
 import { prorate } from '../orders/pricing';
 import { Store } from '../stores/store.model';
 import { User } from '../users/user.model';
-import { releaseVoucherUse, takeVoucherUse } from '../vouchers/voucher.service';
-import { VoucherUsage } from '../vouchers/voucher.model';
+import { claimUserVoucherUse, releaseUserVoucherUses, releaseVoucherUse, takeVoucherUse } from '../vouchers/voucher.service';
 import { Checkout, type CheckoutDoc } from './checkout.model';
 import { changeCoins } from '../loyalty/coins.service';
 import { isFlagOn } from '../loyalty/flags';
@@ -173,22 +172,27 @@ export async function placeCheckout(req: Request, input: CheckoutInput): Promise
   let coinsSpent = 0;
   const fail = async (status: number, code: string, message: string, details?: unknown): Promise<never> => {
     await Promise.all(usedVouchers.map((v) => releaseVoucherUse(v.id)));
+    await releaseUserVoucherUses(checkout._id).catch((err) => logger.error({ err }, 'Voucher claim release failed'));
     if (coinsSpent > 0) await changeCoins({ userId, amount: coinsSpent, reason: 'redeem_refund', ref: `checkout:${checkout._id}:refund` }).catch((err) => logger.error({ err }, 'Coin refund failed'));
     // Free the idempotency key so the buyer can retry after reviewing the cart.
     await Checkout.deleteOne({ _id: checkout._id });
     throw new AppError(status, code, message, details);
   };
-  const voucherCandidates: { id: Types.ObjectId; storeId: Types.ObjectId | null; discount: number }[] = [];
+  const voucherCandidates: { id: Types.ObjectId; storeId: Types.ObjectId | null; discount: number; perUserLimit: number }[] = [];
   if (quote.pricing.platformVoucher?.valid && quote.vouchers.platform) {
-    voucherCandidates.push({ id: quote.vouchers.platform._id, storeId: null, discount: quote.pricing.platformVoucher.discount });
+    voucherCandidates.push({ id: quote.vouchers.platform._id, storeId: null, discount: quote.pricing.platformVoucher.discount, perUserLimit: quote.vouchers.platform.perUserLimit });
   }
   for (const s of quote.pricing.stores) {
     const v = quote.vouchers.store[s.storeId];
-    if (s.storeVoucher?.valid && v) voucherCandidates.push({ id: v._id, storeId: v.storeId, discount: s.storeVoucher.discount });
+    if (s.storeVoucher?.valid && v) voucherCandidates.push({ id: v._id, storeId: v.storeId, discount: s.storeVoucher.discount, perUserLimit: v.perUserLimit });
   }
   for (const v of voucherCandidates) {
-    if (await takeVoucherUse(v.id)) usedVouchers.push(v);
-    else await fail(409, 'VOUCHER_EXHAUSTED', 'A voucher in your cart has just run out. Please review your cart.');
+    if (!(await takeVoucherUse(v.id))) await fail(409, 'VOUCHER_EXHAUSTED', 'A voucher in your cart has just run out. Please review your cart.');
+    usedVouchers.push(v);
+    // Per-user limit: claimed now (not after the orders exist) so parallel checkouts cannot both redeem it.
+    if (!(await claimUserVoucherUse({ _id: v.id, perUserLimit: v.perUserLimit }, userId, checkout._id, v.storeId, v.discount))) {
+      await fail(409, 'VOUCHER_USED', 'You have already used this voucher.');
+    }
   }
 
   // 2) Stock: all lines or nothing.
@@ -314,11 +318,7 @@ async function postCheckout(
     await fresh.save();
     void cart;
 
-    if (usedVouchers.length) {
-      await VoucherUsage.insertMany(
-        usedVouchers.map((v) => ({ voucherId: v.id, userId: oid(userId), checkoutId: checkout._id, storeId: v.storeId, discount: v.discount })),
-      );
-    }
+    // VoucherUsage rows were claimed at checkout start (claimUserVoucherUse).
 
     // Flash sale sold counters.
     for (const l of quote.lines.filter((x) => x.flash)) {
