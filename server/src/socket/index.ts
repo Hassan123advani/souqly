@@ -80,6 +80,16 @@ export function emitToStore(storeId: string, event: string, payload: unknown): v
   io?.to(storeRoom(storeId)).emit(event, payload);
 }
 
+/** Code review M5: stop a user's live sockets from receiving a store's events (staff removed / suspended). */
+export function leaveStoreRoom(userId: string, storeId: string): void {
+  io?.in(userRoom(userId)).socketsLeave(storeRoom(storeId));
+}
+
+/** Staff re-activated: live sockets rejoin the store room without reconnecting. */
+export function joinStoreRoom(userId: string, storeId: string): void {
+  io?.in(userRoom(userId)).socketsJoin(storeRoom(storeId));
+}
+
 /** Disconnects the sockets of one (revoked) session. */
 export function disconnectSessionSockets(sessionId: string): void {
   io?.in(sessionRoom(sessionId)).disconnectSockets(true);
