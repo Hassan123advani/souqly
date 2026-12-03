@@ -23,6 +23,12 @@ export function ReviewStep({
   const groups = preview.groups.filter((g) => g.items.some((i) => i.selected));
   return (
     <Step n={n} title={t('checkout.review', { count: groups.length })}>
+      {groups.length > 1 && (
+        <p role="note" className="mb-4 flex items-start gap-2 rounded-md bg-info-soft px-3 py-2 text-sm text-info">
+          <Truck className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {t('ux.shipments', { count: groups.length })}
+        </p>
+      )}
       <div className="space-y-5">
         {groups.map((g, idx) => {
           const s = byStore.get(g.store.id);

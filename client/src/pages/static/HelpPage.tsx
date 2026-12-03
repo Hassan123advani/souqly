@@ -21,6 +21,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useHelpFaqs } from '@/api/assistant';
 import { useFlag } from '@/api/config';
 import { linkifyPaths } from '@/components/assistant/linkify';
+import { Glossary } from '@/components/help/Glossary';
 import { Seo } from '@/components/layout/Seo';
 import { Breadcrumbs, Button, Container, EmptyState, ErrorState, Skeleton } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -237,6 +238,7 @@ export default function HelpPage() {
               })}
             </ul>
           )}
+          {!topic && !q && <Glossary />}
         </div>
 
         {/* Still need help? */}

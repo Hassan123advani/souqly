@@ -33,5 +33,40 @@
   "brands": {
     "title": "Top brands",
     "eyebrow": "Official stores"
-  }
+  },
+  "glossary": {
+    "title": "Words we use",
+    "subtitle": "Plain meanings for the terms you will see in Souqly.",
+    "terms": {
+      "store": {
+        "name": "Store",
+        "text": "A shop run by one seller. Each store packs and ships its own items."
+      },
+      "seller": {
+        "name": "Seller",
+        "text": "The person or business that owns a store. Every account is a buyer first and can switch to seller mode."
+      },
+      "mall": {
+        "name": "Mall",
+        "text": "A verified brand or business store that Souqly has checked. Look for the Mall badge."
+      },
+      "plan": {
+        "name": "Plan",
+        "text": "A seller's monthly subscription. It sets how many products and tools the store can use."
+      },
+      "commission": {
+        "name": "Commission",
+        "text": "Souqly's flat 15% share of each delivered order's item value. It is deducted from the seller's earnings, not charged to buyers."
+      },
+      "payout": {
+        "name": "Payout",
+        "text": "Money moved from a seller's Souqly balance to their bank or wallet, after the hold period."
+      },
+      "invoice": {
+        "name": "Invoice",
+        "text": "The monthly bill a seller receives for their plan and any commission on cash-on-delivery orders."
+      }
+    }
+  },
+  "shipments": "This order is from {{count}} stores, so it ships as {{count}} separate packages. Each store sends its own, and delivery times can differ."
 }
