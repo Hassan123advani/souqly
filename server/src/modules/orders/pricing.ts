@@ -38,6 +38,8 @@ export interface PricingLine {
   basePrice: number;
   compareAtPrice?: number;
   flashPrice?: number;
+  /** Flash units still available (quantityLimit - sold). Only that many units get the flash price; the rest pay the regular price. */
+  flashUnits?: number;
   wholesaleTiers?: { minQty: number; price: number }[];
   qty: number;
   freeShipping?: boolean;
@@ -165,9 +167,24 @@ export function unitPriceFor(line: Pick<PricingLine, 'basePrice' | 'flashPrice' 
   return { unitPrice, priceSource };
 }
 
+/** Line total honouring a flash-sale unit cap (code review H3): only `flashUnits` units are sold at the flash price. */
+export function lineTotalFor(line: Pick<PricingLine, 'basePrice' | 'flashPrice' | 'flashUnits' | 'wholesaleTiers' | 'qty'>): {
+  unitPrice: number;
+  priceSource: PricedLine['priceSource'];
+  lineTotal: number;
+} {
+  const full = unitPriceFor(line);
+  const cap = line.flashUnits;
+  if (full.priceSource !== 'flash' || cap === undefined || cap >= line.qty) return { ...full, lineTotal: full.unitPrice * line.qty };
+  const flashUnits = Math.max(0, cap);
+  const regular = unitPriceFor({ ...line, flashPrice: undefined });
+  const lineTotal = full.unitPrice * flashUnits + regular.unitPrice * (line.qty - flashUnits);
+  // Average per unit (rounded); `lineTotal` stays exact and is what orders/totals use.
+  return { unitPrice: Math.round(lineTotal / line.qty), priceSource: flashUnits > 0 ? 'flash' : regular.priceSource, lineTotal };
+}
+
 export function priceLine(line: PricingLine): PricedLine {
-  const { unitPrice, priceSource } = unitPriceFor(line);
-  const lineTotal = unitPrice * line.qty;
+  const { unitPrice, priceSource, lineTotal } = lineTotalFor(line);
   const reference = Math.max(line.basePrice, line.compareAtPrice ?? 0);
   return { ...line, unitPrice, priceSource, lineTotal, savings: Math.max(0, (reference - unitPrice) * line.qty) };
 }

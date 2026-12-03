@@ -1,6 +1,7 @@
 import { recomputeAllCategoryPaths } from '../../modules/admin/catalog.routes';
 import { releaseAffiliateCommissions } from '../../modules/affiliate/affiliate.service';
 import { runBillingEnforcement, runBillingSweep } from '../../modules/billing/billing.service';
+import { sweepStaleCheckouts } from '../../modules/checkout/checkoutRecovery';
 import { sweepAlerts } from '../../modules/alerts/alert.service';
 import { sweepAiReview } from '../../modules/aiReview/aiReview.service';
 import { recomputeAllHealth } from '../../modules/health/storeHealth.service';
@@ -25,6 +26,8 @@ export type Sweep = () => Promise<SweepResult>;
 export const SWEEPS = {
   /** Billing enforcement first and on its own: overdue -> suspension, expired upgrades void (never starved by renewals). */
   'billing.enforce': async () => runBillingEnforcement(),
+  /** Undoes / completes checkouts whose request crashed mid-way (code review M1). */
+  'checkout.recover': async () => sweepStaleCheckouts(),
   'alerts.sweep': async () => ({ sent: await sweepAlerts() }),
   'storeHealth.recompute': async () => ({ stores: await recomputeAllHealth() }),
   'catalog.recomputeCategoryPaths': async () => recomputeAllCategoryPaths(),

@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 import { FlashSale } from '../catalog/marketing.models';
 import { Product, type IVariant, type ProductLean } from '../catalog/product.model';
 import { Store, type IStore } from '../stores/store.model';
-import { computePricing, resolveFlashPrice, unitPriceFor, type PricingLine, type PricingResult } from '../orders/pricing';
+import { computePricing, lineTotalFor, resolveFlashPrice, type PricingLine, type PricingResult } from '../orders/pricing';
 import { activePromotionsForStores, activeStoreDealPrices } from '../marketing/promotions.service';
 import { loadCartVouchers, toPricingVoucher } from '../vouchers/voucher.service';
 import type { IVoucher } from '../vouchers/voucher.model';
@@ -41,19 +41,23 @@ function firstImage(p: ProductLean, v?: IVariant): string | undefined {
 }
 
 /** Active flash prices keyed `${productId}:${variantId}` (or `${productId}:*` for all variants). */
-async function activeFlashPrices(productIds: Types.ObjectId[]): Promise<Map<string, number>> {
+async function activeFlashPrices(productIds: Types.ObjectId[]): Promise<{ prices: Map<string, number>; remaining: Map<string, number> }> {
   const now = new Date();
   const sales = await FlashSale.find({ isActive: true, startsAt: { $lte: now }, endsAt: { $gt: now }, 'items.productId': { $in: productIds } }).lean();
   const out = new Map<string, number>();
+  const remaining = new Map<string, number>();
   const ids = new Set(productIds.map(String));
   for (const s of sales) {
     for (const it of s.items) {
       if (!ids.has(String(it.productId)) || it.sold >= it.quantityLimit) continue;
       const key = `${it.productId}:${it.variantId ? String(it.variantId) : '*'}`;
-      out.set(key, Math.min(out.get(key) ?? Infinity, it.flashPrice));
+      if (it.flashPrice < (out.get(key) ?? Infinity)) {
+        out.set(key, it.flashPrice);
+        remaining.set(key, it.quantityLimit - it.sold);
+      }
     }
   }
-  return out;
+  return { prices: out, remaining };
 }
 
 export function isStoreOpen(store: StoreLean | undefined): boolean {
@@ -69,11 +73,15 @@ export function isStoreOpen(store: StoreLean | undefined): boolean {
  */
 export async function buildQuote(cart: CartDoc, userId: string, buyerCity?: string | null, coinOpts: { coins?: number; coinsBalance?: number } = {}): Promise<Quote> {
   const productIds = [...new Set(cart.items.map((i) => String(i.productId)))].map((id) => new Types.ObjectId(id));
-  const [products, platformFlash] = await Promise.all([
+  const [products, platformFlashInfo] = await Promise.all([
     Product.find({ _id: { $in: productIds } }).select(PRODUCT_FIELDS).lean<ProductLean[]>(),
     activeFlashPrices(productIds),
   ]);
   // Phase 10: store flash deals; a platform flash price for the same item always wins (resolveFlashPrice).
+  const platformFlash = platformFlashInfo.prices;
+  /** Flash units still on offer for a line (platform flash only; a platform price beats a store deal). */
+  const flashUnitsFor = (pid: string, vid: string): number | undefined =>
+    platformFlashInfo.remaining.get(`${pid}:${vid}`) ?? platformFlashInfo.remaining.get(`${pid}:*`);
   const storeDeals = await activeStoreDealPrices(products);
   const flash = {
     get(key: string): number | undefined {
@@ -130,9 +138,9 @@ export async function buildQuote(cart: CartDoc, userId: string, buyerCity?: stri
     }
     if (v) item.seenPrice = listPrice;
 
-    const { unitPrice } = v
-      ? unitPriceFor({ basePrice: v.price, flashPrice, wholesaleTiers: p?.wholesaleTiers, qty: item.qty })
-      : { unitPrice: 0 };
+    const { unitPrice, lineTotal: pricedTotal } = v
+      ? lineTotalFor({ basePrice: v.price, flashPrice, flashUnits: p ? flashUnitsFor(String(p._id), String(v._id)) : undefined, wholesaleTiers: p?.wholesaleTiers, qty: item.qty })
+      : { unitPrice: 0, lineTotal: 0 };
     dtoByItem.set(itemId, {
       id: itemId,
       productId: String(item.productId),
@@ -147,7 +155,7 @@ export async function buildQuote(cart: CartDoc, userId: string, buyerCity?: stri
       maxQty: purchasable ? Math.min(available, CART_MAX_QTY) : 0,
       selected: item.selected,
       savedForLater: item.savedForLater,
-      lineTotal: unitPrice * item.qty,
+      lineTotal: pricedTotal,
       ...(flashPrice !== undefined && v && flashPrice < v.price ? { flash: true } : {}),
     });
     if (purchasable && active && p && v && store) {
@@ -175,6 +183,7 @@ export async function buildQuote(cart: CartDoc, userId: string, buyerCity?: stri
       basePrice: l.variant.price,
       ...(l.variant.compareAtPrice ? { compareAtPrice: l.variant.compareAtPrice } : {}),
       ...(fp !== undefined ? { flashPrice: fp } : {}),
+      ...(fp !== undefined ? { flashUnits: flashUnitsFor(String(l.product._id), String(l.variant._id)) } : {}),
       ...(l.product.wholesaleTiers?.length ? { wholesaleTiers: l.product.wholesaleTiers } : {}),
       qty: l.item.qty,
       freeShipping: !!l.product.freeShipping,
