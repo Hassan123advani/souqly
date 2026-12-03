@@ -1,3 +1,4 @@
+import { releaseVoucherUsesForCheckout } from '../vouchers/voucher.service';
 import { canTransition, formatMoney, type OrderDTO, type OrderStatus } from '@souqly/shared';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
@@ -152,6 +153,9 @@ export async function transitionOrder(
     if (claimed.modifiedCount === 1) await restoreOrderStock(updated, actor.userId, 'cancel');
   }
   if (to === 'cancelled') await refundOrderCoins(updated); // idempotent (coins-refund:<orderId>)
+  if (to === 'cancelled' && updated.checkoutId && !(await Order.exists({ checkoutId: updated.checkoutId, status: { $ne: 'cancelled' } }))) {
+    await releaseVoucherUsesForCheckout(updated.checkoutId).catch((err) => logger.warn({ err, order: updated.number }, 'Voucher release after cancel failed'));
+  }
 
   await audit({
     action: `order.${to}`,
