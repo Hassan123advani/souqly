@@ -63,6 +63,7 @@ import {
 } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
+import { CategoryArt, hasCategoryArt } from './CategoryArt';
 
 /**
  * Curated lucide registry for category `icon` names (D-040). Importing all of lucide would add
@@ -158,6 +159,9 @@ export function CategoryTile({
   size?: 'sm' | 'md';
   className?: string;
 }) {
+  // Top-level categories link to /c/<slug>; those get the 3D artwork, everything else keeps its icon.
+  const slug = /^\/c\/([a-z0-9-]+)$/.exec(to)?.[1];
+  const art = hasCategoryArt(slug) ? slug : undefined;
   const style = color ? ({ '--cat': color } as CSSProperties) : undefined;
   return (
     <Link
@@ -181,10 +185,14 @@ export function CategoryTile({
           style={{ background: 'var(--cat, rgb(var(--primary)))' }}
           aria-hidden
         />
-        <CategoryIcon
-          name={icon}
-          className={cn('relative text-[color:var(--cat,rgb(var(--primary-700)))] dark:text-fg', size === 'md' ? 'size-7' : 'size-6')}
-        />
+        {art ? (
+          <CategoryArt slug={art} className={cn('relative drop-shadow-sm', size === 'md' ? 'size-10' : 'size-8')} />
+        ) : (
+          <CategoryIcon
+            name={icon}
+            className={cn('relative text-[color:var(--cat,rgb(var(--primary-700)))] dark:text-fg', size === 'md' ? 'size-7' : 'size-6')}
+          />
+        )}
       </span>
       <span className={cn('line-clamp-2 font-semibold leading-tight text-fg', size === 'md' ? 'text-xs sm:text-[13px]' : 'text-xs')}>
         {name}
