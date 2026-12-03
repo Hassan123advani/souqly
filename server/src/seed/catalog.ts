@@ -60,6 +60,13 @@ function storePhotos(storeSlug: string): Promise<string[]> {
   return photosByTitle(items.filter((_, i) => i % step === 0).slice(0, 3).map((p) => p.title));
 }
 
+/** Three text-free product illustrations of a category family (data: URIs) for stores that have no real photos. */
+export function designedShelf(categorySlug: string): string[] {
+  const top = SEED_CATEGORIES.find((c) => c.slug === categorySlug);
+  if (!top) return [];
+  return [0, 1, 2].map((variant) => `data:image/svg+xml;base64,${Buffer.from(productArt({ kind: top.art, palette: top.palette, label: '', variant }), 'utf8').toString('base64')}`);
+}
+
 /** Runs async tasks with limited concurrency. */
 async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>): Promise<void> {
   let i = 0;
@@ -151,9 +158,12 @@ async function seedStore(s: SeedStore, index: number, passwordHash: string, cats
     const rng = createRng(hashString(`store:${s.slug}`));
     const [logo, banner] = await Promise.all([
       putSvg(`seed/stores/${s.slug}-logo.svg`, storeLogo(s.name, s.themeColor)),
-      storePhotos(s.slug).then((photos) =>
-        putSvg(`seed/stores/${s.slug}-banner.svg`, photos.length >= 2 ? storeBannerPhoto(s.name, s.tagline, s.themeColor, photos) : storeBanner(s.name, s.tagline, s.themeColor, index)),
-      ),
+      storePhotos(s.slug).then((photos) => {
+        // Stores without real photos (toys, books) get a shelf of designed illustrations instead of a bare gradient.
+        const art = designedShelf(s.category);
+        const shelf = photos.length >= 2 ? photos : art;
+        return putSvg(`seed/stores/${s.slug}-banner.svg`, shelf.length >= 2 ? storeBannerPhoto(s.name, s.tagline, s.themeColor, shelf) : storeBanner(s.name, s.tagline, s.themeColor, index));
+      }),
     ]);
     store = await Store.create({
       ownerId: owner._id,

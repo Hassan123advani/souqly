@@ -8,6 +8,8 @@
     "increase": "زيادة الكمية",
     "remove": "إزالة",
     "saveForLater": "حفظ لوقت لاحق",
+    "removedToast": "تمت الإزالة من سلتك",
+    "undo": "تراجع",
     "savedToast": "تم الحفظ لوقت لاحق",
     "savedTitle": "محفوظ لوقت لاحق ({{count}})",
     "moveToCart": "نقل إلى السلة",
