@@ -1,4 +1,5 @@
 import type { Analytics } from 'firebase/analytics';
+import { analyticsLocation, analyticsPath } from '@souqly/shared';
 
 /**
  * Firebase Analytics (GA4), loaded only after the visitor accepts analytics cookies. The Firebase
@@ -61,7 +62,7 @@ export async function trackPageView(path: string, title: string): Promise<void> 
   if (!enabled) return;
   const sdk = await load();
   if (!sdk || !enabled) return;
-  sdk.mod.logEvent(sdk.analytics, 'page_view', { page_path: path, page_location: window.location.href, page_title: title });
+  sdk.mod.logEvent(sdk.analytics, 'page_view', { page_path: analyticsPath(path.split('?')[0] ?? path, path.includes('?') ? `?${path.split('?')[1]}` : ''), page_location: analyticsLocation(window.location.href), page_title: title });
 }
 
 /** Best effort: drop the `_ga*` cookies GA4 already set when consent is withdrawn. */
