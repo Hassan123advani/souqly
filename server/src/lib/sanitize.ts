@@ -18,3 +18,8 @@ export function sanitizeRichText(html: string): string {
 export function stripHtml(input: string): string {
   return sanitizeHtmlLib(input, { allowedTags: [], allowedAttributes: {} }).trim();
 }
+
+/** Escapes text for HTML bodies and attributes (single source for emails and onboarding). */
+export function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}

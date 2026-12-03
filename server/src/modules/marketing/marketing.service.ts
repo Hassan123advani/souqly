@@ -10,10 +10,10 @@ import { Product } from '../catalog/product.model';
 import { Store } from '../stores/store.model';
 import { Voucher } from '../vouchers/voucher.model';
 import { Bundle, Promotion, StoreFlashDeal } from './marketing.model';
+import { oid } from '../../lib/oid';
 
 /** Seller marketing service. EVERY query is scoped by `storeId` = req.store._id (never client input). */
 
-const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 const DAY = 24 * 3600_000;
 /** Store flash-deal rules (platform guard-rails; documented in docs/api-growth.md). */
 export const FLASH_DEAL_RULES = { maxDays: 14, minPriceBps: 1000 } as const;

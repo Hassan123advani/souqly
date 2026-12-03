@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../lib/sanitize';
 import type { OnboardingInput, SellerStore } from '@souqly/shared';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
@@ -92,6 +93,4 @@ export async function onboard(req: Request, input: OnboardingInput): Promise<Sel
   return getSellerStore(store._id, member);
 }
 
-export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
+export { escapeHtml };

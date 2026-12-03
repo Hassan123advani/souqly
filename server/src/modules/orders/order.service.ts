@@ -1,5 +1,5 @@
 import { releaseVoucherUsesForCheckout } from '../vouchers/voucher.service';
-import { canTransition, formatMoney, type OrderDTO, type OrderStatus } from '@souqly/shared';
+import { canTransition, type OrderDTO, type OrderStatus } from '@souqly/shared';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
 import { AppError } from '../../lib/AppError';
@@ -206,10 +206,6 @@ async function notifyStatus(order: OrderLean, to: OrderStatus, otp?: string): Pr
   } catch (err) {
     logger.warn({ err, order: order.number }, 'Order notification failed');
   }
-}
-
-export function totalFormatted(minor: number) {
-  return formatMoney(minor);
 }
 
 export type { OrderDoc };

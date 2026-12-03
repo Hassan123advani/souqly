@@ -15,8 +15,8 @@ import { Store } from '../stores/store.model';
 import { StoreMember } from '../stores/storeMember.model';
 import { User } from '../users/user.model';
 import { CustomRole } from './customRole.model';
+import { oid } from '../../lib/oid';
 
-const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 // ---------------------------------------------------------------------------------------------
 // Staff

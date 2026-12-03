@@ -8,8 +8,8 @@ import { findUsableVoucher } from '../vouchers/voucher.service';
 import { track } from '../analytics/analytics.service';
 import { Cart, type CartDoc } from './cart.model';
 import { buildQuote, isStoreOpen, type StoreLean } from './quote';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 export async function getOrCreateCart(userId: string): Promise<CartDoc> {
   return Cart.findOneAndUpdate(

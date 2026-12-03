@@ -12,6 +12,7 @@ import { StoreMember } from '../stores/storeMember.model';
 import { User } from '../users/user.model';
 import { credit, debit } from '../wallet/wallet.service';
 import { AffiliateCommission, type AffiliateCommissionLean } from './affiliate.model';
+import { oid } from '../../lib/oid';
 
 /**
  * Affiliate links (Phase 10, flag `affiliateLinks`). 2% (AFFILIATE_BPS, shared) of the item value (items -
@@ -26,7 +27,6 @@ const MAX_HOLD_DAYS = 60;
 const VOID_ORDER_STATUSES = ['cancelled', 'returned', 'refunded'];
 const FINAL_RETURN_STATUSES = ['refunded', 'rejected'];
 
-const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 export async function affiliateLink(userId: string, productId: string): Promise<{ url: string; code: string }> {
   const [u, p] = await Promise.all([

@@ -3,8 +3,8 @@ import { Types } from 'mongoose';
 import { AppError } from '../../lib/AppError';
 import { Product, type ProductLean } from '../catalog/product.model';
 import { DEFAULT_WISHLIST_NAME, MAX_WISHLISTS, MAX_WISHLIST_ITEMS, Wishlist, type WishlistLean } from './wishlist.model';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 const sameVariant = (a?: Types.ObjectId | null, b?: string | null) => String(a ?? '') === String(b ?? '');
 
 async function ensureDefault(userId: Types.ObjectId): Promise<WishlistLean> {

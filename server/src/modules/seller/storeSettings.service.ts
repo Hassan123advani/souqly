@@ -1,6 +1,7 @@
 import type { ChatSettings, NotificationSettings, ShippingSettings } from '@souqly/shared';
 import { Types } from 'mongoose';
 import { StoreSettings } from './storeSettings.model';
+import { oid } from '../../lib/oid';
 
 export const DEFAULT_SHIPPING: ShippingSettings = {
   zones: [{ name: 'Nationwide', cities: 'all', rate: 20_000, etaDays: [2, 5] }],
@@ -9,7 +10,6 @@ export const DEFAULT_SHIPPING: ShippingSettings = {
 export const DEFAULT_NOTIFICATIONS: NotificationSettings = { newOrderEmail: true, newOrderSound: true, lowStockEmail: true, lowStockThreshold: 5 };
 export const DEFAULT_CHAT: ChatSettings = { quickReplies: [], autoReply: { enabled: false, message: '' } };
 
-const oid = (id: Types.ObjectId | string) => new Types.ObjectId(String(id));
 
 /**
  * Store shipping rules (Phase 6 pricing uses this). Returns the defaults when the store never saved any.
