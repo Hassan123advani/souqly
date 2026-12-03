@@ -13,6 +13,7 @@ import { ReportMenu } from '@/components/social/ReportMenu';
 import { cn } from '@/lib/cn';
 import { absoluteUrl, compactNumber, useLang } from '@/lib/catalog';
 import { formatDate } from '@/lib/format';
+import { cdnImage, cdnSrcSet } from '@/lib/img';
 
 function ShareStoreModal({ store, open, onOpenChange }: { store: StorePublic; open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t } = useTranslation();
@@ -96,7 +97,7 @@ export function StoreHeader({ store }: { store: StorePublic }) {
   const [share, setShare] = useState(false);
   const layout = store.layoutTemplate;
   const modal = <ShareStoreModal store={store} open={share} onOpenChange={setShare} />;
-  const banner = store.banner ? <img src={store.banner} alt="" className="size-full object-cover" /> : null;
+  const banner = store.banner ? <img src={cdnImage(store.banner, 1600)} srcSet={cdnSrcSet(store.banner, [640, 1024, 1600])} sizes="100vw" alt="" className="size-full object-cover" fetchPriority="high" decoding="async" /> : null;
 
   if (layout === 'bold') {
     return (

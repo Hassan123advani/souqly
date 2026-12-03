@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui';
 import { useReducedMotion } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/cn';
 import { safeInternalLink } from '@/lib/catalog';
+import { cdnImage, cdnSrcSet } from '@/lib/img';
 
 const AUTOPLAY_MS = 6000;
 
@@ -32,7 +33,16 @@ function Slide({ slide, active, index, total }: { slide: HeroSlide; active: bool
       <Link to={to} tabIndex={active ? 0 : -1} className="group block h-full outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent">
         {slide.image ? (
           // Admin banners carry their own artwork and headline (D-045); the title stays available to screen readers.
-          <img src={slide.image} alt={[slide.title, slide.subtitle].filter(Boolean).join(' — ')} className="size-full object-cover" loading={index === 0 ? 'eager' : 'lazy'} />
+          <img
+            src={cdnImage(slide.image, 1600)}
+            srcSet={cdnSrcSet(slide.image, [640, 1024, 1600, 2000])}
+            sizes="(min-width: 1280px) 1280px, 100vw"
+            alt={[slide.title, slide.subtitle].filter(Boolean).join(' — ')}
+            className="size-full object-cover"
+            loading={index === 0 ? 'eager' : 'lazy'}
+            fetchPriority={index === 0 ? 'high' : undefined}
+            decoding="async"
+          />
         ) : (
           <div className="flex size-full flex-col justify-center gap-2 p-6 text-white sm:p-12" style={{ background: THEMES[slide.theme ?? ''] ?? THEMES.teal }}>
             <p className="text-2xl font-extrabold sm:text-5xl">{slide.title}</p>
