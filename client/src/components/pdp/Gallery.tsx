@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronLeft, ChevronRight, Expand, Play, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { cdnImage } from '@/lib/img';
 import { ProductImage } from '@/components/product/ProductImage';
 
 export type Media = { kind: 'image'; url: string; alt: string } | { kind: 'video'; url: string; alt: string };
@@ -93,9 +94,10 @@ function Lightbox({
                 onPointerMove={track}
               >
                 <img
-                  src={item.url}
+                  src={cdnImage(item.url, 1200)}
                   alt={item.alt}
                   draggable={false}
+                  decoding="async"
                   className="size-full select-none object-contain transition-transform duration-250 ease-souq"
                   style={{ transform: zoom ? 'scale(2.5)' : 'scale(1)', transformOrigin: `${origin.x}% ${origin.y}%` }}
                 />

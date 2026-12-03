@@ -23,7 +23,9 @@ export function MarketplaceLayout() {
       <Header />
       <SecurityBanner />
       <main id="main" className="flex-1 pb-24 md:pb-0">
-        <Suspense fallback={<PageSpinner />}>
+        {/* The fallback fills the viewport so the footer stays below the fold while the route chunk loads
+            (otherwise it sits in view and jumps when the page arrives: a large layout shift). */}
+        <Suspense fallback={<div className="min-h-dvh pt-[10vh]"><PageSpinner /></div>}>
           <Outlet />
         </Suspense>
       </main>

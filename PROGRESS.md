@@ -95,3 +95,5 @@ Admin: souqly@gmail.com / souqly123 (from server/.env)
 - Google 2FA redirect (`/login?google2fa=`) does not carry the original `next` path (server google.ts) — fix in Phase 12.
 - Seed banners have English text baked into images (untranslated in ur/ar) — replace with text-free art + CMS text (Phase 9/12).
 - Security findings H1–H3, M1–M6, L1–L11 open (see docs/reviews/security-phase-1-2.md).
+
+- Performance pass (2026-12-03, uncommitted→committed locally, NOT deployed): ur/ar dictionaries lazy-loaded (main JS 1015→591 kB, gzip 296→176), non-blocking Google Fonts, Cloudinary f_auto/q_auto/responsive srcset (lib/img.ts) on cards/hero/gallery/store banner, PWA precache cut 328→29 entries (route chunks cached on use), route-fallback fills viewport (home CLS 0.46→0.001), s-maxage+SWR on anonymous catalog endpoints, Vercel cache headers for /brand and icons. Lighthouse not installed (package download blocked); measured with browser Performance API. Awaiting owner OK to deploy.
