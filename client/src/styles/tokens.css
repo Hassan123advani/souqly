@@ -67,12 +67,12 @@
   --ink-950: 20 17 14;
 
   /* Semantic surfaces */
-  --bg: 251 248 243; /* parchment #FBF8F3 */
+  --bg: 243 244 246; /* clean marketplace grey #F3F4F6: white cards pop like Daraz / Amazon */
   --surface: 255 255 255;
-  --surface-2: 245 240 232;
-  --surface-3: 236 229 218;
-  --border: 231 224 212;
-  --border-strong: 208 199 184;
+  --surface-2: 241 243 245;
+  --surface-3: 229 232 236;
+  --border: 224 227 232;
+  --border-strong: 200 205 212;
   --fg: 33 29 25;
   --fg-muted: 99 91 81;
   --fg-subtle: 122 113 101;
@@ -89,6 +89,7 @@
   --info-soft: 228 238 249;
 
   --header-h: 4rem;
+  --header-bg: 11 40 38; /* deep teal-navy bar, Amazon style */
   --logo-arch: 14 94 90;
   --logo-inner: 46 132 126;
 }
@@ -174,4 +175,29 @@
 
   --logo-arch: 20 112 106;
   --logo-inner: 50 145 138;
+}
+
+/* Premium dark storefront header (light theme only; dark theme already has a dark surface).
+   Variables are re-scoped so every icon button, switcher and link inside reads on the dark bar;
+   `.header-light` restores the normal palette for the white search field. */
+:root:not(.dark) .header-dark {
+  --fg: 255 248 236;
+  --fg-muted: 214 226 223;
+  --fg-subtle: 170 190 186;
+  --surface-2: 30 66 63;
+  --surface-3: 44 84 80;
+  --border: 45 80 77;
+  --border-strong: 70 105 101;
+  --ring: 242 169 59;
+  color: rgb(var(--fg));
+}
+:root:not(.dark) .header-dark .header-light {
+  --fg: 33 29 25;
+  --fg-muted: 99 91 81;
+  --fg-subtle: 122 113 101;
+  --surface-2: 241 243 245;
+  --surface-3: 229 232 236;
+  --border: 224 227 232;
+  --border-strong: 200 205 212;
+  --ring: 14 94 90;
 }

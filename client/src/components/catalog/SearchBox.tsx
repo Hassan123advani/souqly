@@ -414,7 +414,7 @@ export function SearchBox({ overlay, onDone, className }: { overlay?: boolean; o
           )}
           <button
             type="submit"
-            className="me-1 inline-flex h-10 items-center gap-2 rounded-pill bg-primary px-4 text-sm font-semibold text-primary-fg transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5"
+            className="me-1 inline-flex h-10 items-center gap-2 rounded-pill bg-accent px-4 text-sm font-bold text-accent-fg transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5"
           >
             <span className="hidden sm:inline">{t('header.search')}</span>
             <Search className="size-4 sm:hidden" aria-hidden />

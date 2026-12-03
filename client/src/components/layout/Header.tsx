@@ -47,15 +47,17 @@ function MobileSearch() {
 export function Header() {
   const { t } = useTranslation();
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-bg/85 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/75">
+    <header className="header-dark sticky top-0 z-40 border-b border-border/80 bg-bg/85 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/75 [:root:not(.dark)_&]:border-transparent [:root:not(.dark)_&]:bg-[rgb(var(--header-bg))] [:root:not(.dark)_&]:shadow-card [:root:not(.dark)_&]:backdrop-blur-none">
       <div className="mx-auto flex h-16 w-full max-w-[1320px] items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:h-[72px] lg:px-8">
         <Link to="/" className="shrink-0 rounded-md" aria-label={t('nav.home')}>
           <Logo className="h-10 lg:h-12" />
         </Link>
 
-        <CategoryMenu />
+        <div className="header-light">
+          <CategoryMenu />
+        </div>
 
-        <SearchBox className="mx-2 hidden flex-1 md:block" />
+        <SearchBox className="header-light mx-2 hidden flex-1 md:block" />
         <div className="flex-1 md:hidden" />
 
         <nav className="flex items-center gap-0.5 sm:gap-1" aria-label={t('nav.utility')}>
@@ -77,7 +79,9 @@ export function Header() {
         </nav>
       </div>
       <div className="px-4 pb-3 md:hidden">
-        <MobileSearch />
+        <div className="header-light">
+          <MobileSearch />
+        </div>
       </div>
     </header>
   );
