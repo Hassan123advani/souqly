@@ -1,7 +1,6 @@
 import { clawbackOrderCoins } from '../loyalty/rewards.service';
 import { DEFAULT_RETURN_DAYS, type CreateReturnInput, type ReturnListQuery, type ReturnRequestDTO, type ReturnStatus } from '@souqly/shared';
 import type { Request } from 'express';
-import { Types } from 'mongoose';
 import { AppError } from '../../lib/AppError';
 import { logger } from '../../lib/logger';
 import { cursorFilter, cursorSort, paginate } from '../../lib/pagination';
@@ -18,9 +17,9 @@ import { Store, type StoreDoc } from '../stores/store.model';
 import { User } from '../users/user.model';
 import { credit } from '../wallet/wallet.service';
 import { Dispute, ReturnRequest, type ReturnRequestLean } from './return.model';
+import { oid } from '../../lib/oid';
 
 const DAY = 24 * 3600_000;
-const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 async function toDTO(r: ReturnRequestLean, opts: { withBuyer?: boolean } = {}): Promise<ReturnRequestDTO> {
   const [store, order, buyer] = await Promise.all([

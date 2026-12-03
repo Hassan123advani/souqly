@@ -12,8 +12,8 @@ import { changeCoins } from './coins.service';
 import { isFlagOn } from './flags';
 import { CoinTransaction, GiftCard, ReferralReward } from './loyalty.models';
 import { coinsForOrderTotal } from './redemption';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 /** Coins for a delivered order; idempotent per order (`ref = order:<id>`). */
 export async function earnCoinsForOrder(order: Pick<OrderLean, '_id' | 'buyerId' | 'total' | 'number'>): Promise<number> {

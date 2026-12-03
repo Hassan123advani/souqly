@@ -26,6 +26,7 @@ import { User } from '../users/user.model';
 import { DeliverySession, RiderCashEntry, RiderLocation, riderFeeFor } from './delivery.model';
 import { etaMinutes, startOfTodayPK } from './geo';
 import { broadcastLocation, endTracking } from './tracking.service';
+import { oid } from '../../lib/oid';
 
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_LOCK_MS = 15 * 60_000;
@@ -34,7 +35,6 @@ export const deliveryConfig = { minLocationIntervalMs: 3000 };
 
 const RIDER_STATUSES: OrderStatus[] = ['shipped', 'out_for_delivery', 'failed_delivery', 'delivered'];
 const HISTORY_STATUSES: OrderStatus[] = ['delivered', 'failed_delivery', 'return_requested', 'returned', 'refunded'];
-const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 /** Store ids where the user is an active member with store.delivery.perform. */
 export async function riderStoreIds(userId: string): Promise<Types.ObjectId[]> {

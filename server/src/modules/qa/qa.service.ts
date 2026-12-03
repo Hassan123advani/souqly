@@ -9,8 +9,8 @@ import { notifySafe } from '../chat/notifyAdapter';
 import { cleanText } from '../reviews/review.service';
 import { User } from '../users/user.model';
 import { Question, type QuestionLean } from './question.model';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 async function askerNames(ids: Types.ObjectId[]) {
   const users = await User.find({ _id: { $in: ids } }).select('name preferences.privacy').lean();

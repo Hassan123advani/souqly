@@ -11,8 +11,8 @@ import { Review } from '../reviews/review.model';
 import { onReviewReported } from '../reviews/review.service';
 import { Store } from '../stores/store.model';
 import { Report } from './report.model';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 /** Resolves the target (404 when it does not exist / is not visible to the reporter) and its store. */
 async function resolveTarget(userId: string, type: ReportTarget, id: Types.ObjectId): Promise<{ storeId?: Types.ObjectId }> {

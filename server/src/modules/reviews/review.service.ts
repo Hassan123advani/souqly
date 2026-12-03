@@ -16,8 +16,8 @@ import { User } from '../users/user.model';
 import { maskBadWords } from './badWords';
 import { resolveOwnUploads } from './media';
 import { Review, ReviewVote, type ReviewLean } from './review.model';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 /** Statuses that prove the order was delivered (later return steps still count). */
 export const REVIEWABLE_ORDER_STATUSES = ['delivered', 'return_requested', 'returned', 'refunded'] as const;
