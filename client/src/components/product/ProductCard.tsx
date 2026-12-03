@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { compactNumber } from '@/lib/catalog';
 import { CardHeart } from '@/components/wishlist/WishlistHeart';
 import { ProductImage } from './ProductImage';
+import { QuickView } from './QuickView';
 
 export type ProductCardVariant = 'grid' | 'list';
 
@@ -104,11 +105,13 @@ function ProductCardImpl({
         className,
       )}
     >
-      <Link to={href} className={cn('relative block shrink-0', list ? 'w-32 sm:w-44' : 'w-full')} tabIndex={-1} aria-hidden>
+      <div className={cn('relative shrink-0', list ? 'w-32 sm:w-44' : 'w-full')}>
+      <Link to={href} className="relative block w-full" tabIndex={-1} aria-hidden>
         <ProductImage
           src={p.image}
           alt=""
           eager={eager}
+          fit="contain"
           className={cn('aspect-square', list ? 'h-full min-h-32 sm:min-h-44' : 'w-full')}
           imgClassName="group-hover:scale-[1.03]"
         />
@@ -119,6 +122,8 @@ function ProductCardImpl({
           </span>
         )}
       </Link>
+      {!list && <QuickView product={p} />}
+      </div>
 
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1.5', list ? 'p-3 sm:p-4' : 'p-3')}>
         <h3 className={cn('font-medium leading-snug text-fg', list ? 'line-clamp-2 text-sm sm:text-base' : 'line-clamp-2 min-h-[2.5rem] text-[13px] sm:text-sm')}>

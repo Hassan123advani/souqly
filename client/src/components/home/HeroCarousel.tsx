@@ -49,6 +49,7 @@ function Slide({ slide, active, index, total }: { slide: HeroSlide; active: bool
             {slide.subtitle && <p className="max-w-xl text-sm opacity-90 sm:text-lg">{slide.subtitle}</p>}
           </div>
         )}
+        {slide.image && <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent" aria-hidden />}
         {slide.ctaText && (
           <span
             dir="ltr"

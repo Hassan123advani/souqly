@@ -79,7 +79,7 @@ export default function CategoriesPage() {
                           to={`/c/${s.slug}`}
                           className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg transition hover:border-primary-500 hover:text-primary-800"
                         >
-                          <CategoryIcon name={s.icon} className="size-3.5 text-fg-subtle" />
+                          <CategoryIcon name={s.icon} slug={s.slug} className="size-3.5 text-fg-subtle" />
                           {localized(s.name)}
                         </Link>
                       </li>

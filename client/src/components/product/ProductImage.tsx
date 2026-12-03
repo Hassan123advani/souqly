@@ -11,6 +11,7 @@ export function ProductImage({
   imgClassName,
   eager,
   sizes,
+  fit = 'cover',
 }: {
   src?: string;
   alt: string;
@@ -18,11 +19,13 @@ export function ProductImage({
   imgClassName?: string;
   eager?: boolean;
   sizes?: string;
+  /** `contain` shows the whole product on a clean light background (studio look). */
+  fit?: 'cover' | 'contain';
 }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   return (
-    <div className={cn('relative overflow-hidden bg-surface-2', className)}>
+    <div className={cn('relative overflow-hidden', fit === 'contain' ? 'bg-white' : 'bg-surface-2', className)}>
       {!loaded && !failed && src && <div className="skeleton absolute inset-0 rounded-none" aria-hidden />}
       {src && !failed ? (
         <img
@@ -36,8 +39,9 @@ export function ProductImage({
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           className={cn(
-            'size-full object-cover transition-[opacity,transform] duration-400 ease-souq',
-            loaded ? 'opacity-100' : 'opacity-0',
+            'size-full transition-[opacity,transform,filter] duration-400 ease-souq',
+            fit === 'contain' ? 'object-contain p-2 mix-blend-multiply' : 'object-cover',
+            loaded ? 'opacity-100 blur-0' : 'opacity-0 blur-md',
             imgClassName,
           )}
         />
