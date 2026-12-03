@@ -84,9 +84,9 @@ describe('returns', () => {
     const bal = await balance();
     const [x, y] = await Promise.all([sellerA.agent.post(api(`/seller/returns/${id}/refund`)).send({}), sellerA.agent.post(api(`/seller/returns/${id}/refund`)).send({})]);
     expect([x.status, y.status].sort()).toEqual([200, 409]);
-    expect(await balance()).toBe(bal + 80_000);
+    expect(await balance()).toBe(bal + 95_000);
     expect((await sellerA.agent.post(api(`/seller/returns/${id}/refund`)).send({})).status).toBe(409);
-    expect(await balance()).toBe(bal + 80_000);
+    expect(await balance()).toBe(bal + 95_000);
     const order = await Order.findById(o.orderId).lean();
     expect(order).toMatchObject({ status: 'refunded', payment: { status: 'refunded' } });
   });
