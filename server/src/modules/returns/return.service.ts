@@ -47,6 +47,24 @@ async function toDTO(r: ReturnRequestLean, opts: { withBuyer?: boolean } = {}): 
 
 // ---------- buyer ----------
 
+/**
+ * Code review H1: cash to refund for a (partial) return = the share of what the buyer actually paid for
+ * the items, i.e. after promo, store, platform and coin discounts (coins are returned separately as coins).
+ * Shipping goes back only with a full return, together with the rounding remainder (= `order.total`).
+ */
+export function returnRefundAmount(
+  order: Pick<OrderLean, 'subtotal' | 'total' | 'discounts'>,
+  returnedValue: number,
+  fullReturn: boolean,
+): number {
+  if (fullReturn || returnedValue >= order.subtotal) return order.total;
+  const d = order.discounts;
+  const net = Math.max(0, order.subtotal - (d.promo ?? 0) - d.store - d.platform - (d.coins ?? 0));
+  if (order.subtotal <= 0) return 0;
+  return Math.min(order.total, Math.floor((net * Math.max(0, returnedValue)) / order.subtotal));
+}
+
+
 export async function createReturn(req: Request, number: string, input: CreateReturnInput): Promise<ReturnRequestDTO> {
   const userId = req.user!.id;
   const order = await Order.findOne({ number, buyerId: oid(userId) }).lean<OrderLean>();
@@ -78,7 +96,9 @@ export async function createReturn(req: Request, number: string, input: CreateRe
   }
 
   const photos = input.photos.map((ref) => openUploadRef(ref, userId, 'return'));
-  const amount = Math.min(order.total, lines.reduce((s, l) => s + l.line.price * l.qty, 0));
+  const returnedValue = lines.reduce((s, l) => s + Math.floor((l.line.lineTotal * l.qty) / l.line.qty), 0);
+  const fullReturn = order.items.every((it) => (wanted.get(String(it.variantId))?.qty ?? 0) >= it.qty);
+  const amount = returnRefundAmount(order, returnedValue, fullReturn);
   let ret;
   try {
     ret = await ReturnRequest.create({
