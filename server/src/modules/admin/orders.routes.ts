@@ -134,8 +134,17 @@ adminOrdersRouter.post(
   validate({ params: idParams, body: adminOrderRefundSchema }),
   asyncHandler(async (req, res) => {
     const { amount, reason } = req.body as { amount: number; reason: string };
+    const target = await Order.findById(oid(req.params.id!)).select('payment total').lean();
+    if (!target) throw notFound('Order');
+    // Code review L2: only money the buyer actually paid can be refunded, and refunds already paid out through returns count too.
+    if (target.payment.status === 'pending' || target.payment.status === 'failed') throw new AppError(409, 'ORDER_NOT_PAID', 'This order has not been paid, so there is nothing to refund');
+    const returned = await ReturnRequest.aggregate<{ sum: number }>([
+      { $match: { orderId: target._id, status: 'refunded' } },
+      { $group: { _id: null, sum: { $sum: '$refund.amount' } } },
+    ]);
+    const returnRefunded = returned[0]?.sum ?? 0;
     const updated = await Order.findOneAndUpdate(
-      { _id: oid(req.params.id!), $expr: { $lte: [{ $add: [{ $ifNull: ['$adminRefunded', 0] }, amount] }, '$total'] } },
+      { _id: target._id, $expr: { $lte: [{ $add: [{ $ifNull: ['$adminRefunded', 0] }, amount, returnRefunded] }, '$total'] } },
       { $inc: { adminRefunded: amount } },
       { new: true },
     ).lean<OrderLean>();
