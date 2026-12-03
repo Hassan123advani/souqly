@@ -19,8 +19,16 @@ const THEMES: Record<string, string> = {
   pomegranate: 'linear-gradient(120deg,#7E1F1A,#D6453D)',
 };
 
-function Slide({ slide, active, index, total }: { slide: HeroSlide; active: boolean; index: number; total: number }) {
-  const { t } = useTranslation();
+/** Language copy for slides whose artwork is text-free; English is the fallback for any missing field. */
+export function localizedSlide(slide: HeroSlide, lang: string): Pick<HeroSlide, 'title' | 'subtitle' | 'ctaText'> {
+  const l = lang === 'ur' || lang === 'ar' ? slide.i18n?.[lang] : undefined;
+  return { title: l?.title || slide.title, subtitle: l?.subtitle || slide.subtitle, ctaText: l?.ctaText || slide.ctaText };
+}
+
+function Slide({ slide: raw, active, index, total }: { slide: HeroSlide; active: boolean; index: number; total: number }) {
+  const { t, i18n } = useTranslation();
+  const slide = { ...raw, ...localizedSlide(raw, i18n.language) };
+  const textDir = i18n.dir(i18n.language);
   const to = safeInternalLink(slide.ctaLink);
   return (
     <div
@@ -50,6 +58,13 @@ function Slide({ slide, active, index, total }: { slide: HeroSlide; active: bool
           </div>
         )}
         {slide.image && <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent" aria-hidden />}
+        {slide.image && slide.overlay && (
+          // Text-free art: the headline is real text, so it follows the visitor's language and script.
+          <span dir={textDir} className="pointer-events-none absolute left-[5%] top-[12%] flex w-[48%] flex-col gap-1 text-left text-[#FFF8EC] sm:gap-2">
+            <span className="text-base font-extrabold leading-tight drop-shadow sm:text-3xl lg:text-5xl lg:leading-[1.15]">{slide.title}</span>
+            {slide.subtitle && <span className="hidden text-sm font-medium opacity-90 sm:block sm:text-base lg:text-xl">{slide.subtitle}</span>}
+          </span>
+        )}
         {slide.ctaText && (
           <span
             dir="ltr"

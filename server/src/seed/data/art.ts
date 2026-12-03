@@ -178,7 +178,8 @@ export function storeBanner(name: string, tagline: string, color: string, seed: 
 }
 
 /** Wide hero / campaign artwork. */
-export function heroArt(title: string, subtitle: string, from: string, to: string, motif: 'lanterns' | 'crescent' | 'arches' | 'stall'): string {
+/** `textFree` leaves the left half empty: the page draws the headline in the visitor's language (ur/ar CMS copy). */
+export function heroArt(title: string, subtitle: string, from: string, to: string, motif: 'lanterns' | 'crescent' | 'arches' | 'stall', textFree = false): string {
   const lanterns = [0, 1, 2]
     .map(
       (i) =>
@@ -197,8 +198,8 @@ export function heroArt(title: string, subtitle: string, from: string, to: strin
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>
 <pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><circle cx="24" cy="24" r="2" fill="#ffffff" opacity=".18"/></pattern></defs>
 <rect width="1600" height="600" fill="url(#g)"/><rect width="1600" height="600" fill="url(#p)"/>${motifs[motif]}
-<text x="110" y="270" font-family="${FONT}" font-size="84" font-weight="800" fill="#FFF8EC">${escapeXml(title)}</text>
-<text x="114" y="346" font-family="${FONT}" font-size="36" font-weight="500" fill="#FFF8EC" opacity=".88">${escapeXml(subtitle)}</text>
+${textFree ? '' : `<text x="110" y="270" font-family="${FONT}" font-size="84" font-weight="800" fill="#FFF8EC">${escapeXml(title)}</text>
+<text x="114" y="346" font-family="${FONT}" font-size="36" font-weight="500" fill="#FFF8EC" opacity=".88">${escapeXml(subtitle)}</text>`}
 </svg>`;
 }
 
@@ -239,7 +240,7 @@ function photoCard(c: Card, id: string): string {
 const SHADOW = '<filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000000" flood-opacity=".28"/></filter>';
 
 /** Wide hero / campaign banner (1600×600) with up to 4 product photos. Leaves room bottom-left for the CTA the client overlays. */
-export function heroPhotoArt(opts: { title: string; subtitle: string; eyebrow: string; from: string; to: string; photos: string[]; badge?: string }): string {
+export function heroPhotoArt(opts: { title: string; subtitle: string; eyebrow: string; from: string; to: string; photos: string[]; badge?: string; textFree?: boolean }): string {
   const { from, to, photos } = opts;
   const title = wrap(opts.title, 20, 2);
   const sub = wrap(opts.subtitle, 44, 2);
@@ -267,10 +268,14 @@ export function heroPhotoArt(opts: { title: string; subtitle: string; eyebrow: s
 <pattern id="p" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.6" fill="#ffffff" opacity=".14"/></pattern>${SHADOW}</defs>
 <rect width="1600" height="600" fill="url(#g)"/><rect width="1600" height="600" fill="url(#p)"/><rect width="1600" height="600" fill="url(#glow)"/>
 <circle cx="1240" cy="300" r="250" fill="#ffffff" opacity=".07"/><circle cx="1240" cy="300" r="320" fill="none" stroke="#ffffff" stroke-width="2" opacity=".1"/>
-<rect x="110" y="${titleY - 118}" width="${opts.eyebrow.length * 13 + 44}" height="40" rx="20" fill="#F2A93B"/>
+${
+  opts.textFree
+    ? ''
+    : `<rect x="110" y="${titleY - 118}" width="${opts.eyebrow.length * 13 + 44}" height="40" rx="20" fill="#F2A93B"/>
 <text x="132" y="${titleY - 91}" font-family="${FONT}" font-size="18" font-weight="800" letter-spacing="2" fill="#1B1408">${escapeXml(opts.eyebrow.toUpperCase())}</text>
 ${title.map((l, i) => `<text x="106" y="${titleY + i * 84}" font-family="${FONT}" font-size="76" font-weight="800" fill="#FFF8EC">${escapeXml(l)}</text>`).join('')}
-${sub.map((l, i) => `<text x="110" y="${subY + i * 42}" font-family="${FONT}" font-size="30" font-weight="500" fill="#FFF8EC" opacity=".88">${escapeXml(l)}</text>`).join('')}
+${sub.map((l, i) => `<text x="110" y="${subY + i * 42}" font-family="${FONT}" font-size="30" font-weight="500" fill="#FFF8EC" opacity=".88">${escapeXml(l)}</text>`).join('')}`
+}
 ${cards}
 ${badge}
 </svg>`;
