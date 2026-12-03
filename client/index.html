@@ -15,23 +15,7 @@
     <meta property="og:site_name" content="Souqly" />
     <meta property="og:image" content="/brand/og-logo.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script>
-      // Apply saved theme + language before first paint (no flash of wrong theme or direction).
-      // Mirrors the persisted zustand store "souqly-ui" (src/stores/ui.ts).
-      (function () {
-        try {
-          var raw = localStorage.getItem('souqly-ui');
-          var s = raw ? JSON.parse(raw).state || {} : {};
-          var theme = s.theme || 'system';
-          var dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (dark) document.documentElement.classList.add('dark');
-          var lang = s.language || (navigator.language || 'en').slice(0, 2);
-          if (lang !== 'ur' && lang !== 'ar') lang = 'en';
-          document.documentElement.lang = lang;
-          document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Non-blocking font stylesheet (display=swap): first paint no longer waits on Google Fonts. -->
@@ -39,7 +23,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Readex+Pro:wght@300;400;500;600;700&display=swap"
       media="print"
-      onload="this.media='all'"
+      data-async-font
     />
     <noscript>
       <link
