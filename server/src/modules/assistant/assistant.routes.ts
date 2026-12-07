@@ -9,6 +9,7 @@ import {
   type AssistantActionInput,
   type AssistantChatInput,
   type AssistantVoice,
+  type HelpFaqDTO,
   type AssistantGapDTO,
   type AssistantScope,
   type AssistantStatsDTO,
@@ -27,9 +28,10 @@ import { sharedStore } from '../../middleware/rateLimit';
 import { storeContext } from '../../middleware/storeContext';
 import { validate } from '../../middleware/validate';
 import { can } from '../admin/common';
+import { audit } from '../audit/audit.service';
 import { AssistantExchange, AssistantGap, AssistantKnowledge, type IAssistantKnowledge } from './assistant.model';
 import { clearKnowledgeCache } from './assistant.rules';
-import { chat, rate, runAction } from './assistant.service';
+import { chat, ensureStarterKnowledge, rate, runAction } from './assistant.service';
 
 export const assistantRouter = Router();
 
@@ -71,10 +73,26 @@ assistantRouter.post('/admin/assistant/action', ...can(PERMISSIONS.ADMIN_DASHBOA
 assistantRouter.post(
   '/assistant/feedback/:id',
   optionalAuth,
+  chatLimit,
   validate({ params: z.object({ id: objectIdSchema }), body: assistantFeedbackSchema }),
   asyncHandler(async (req, res) => {
     await rate(req, req.params.id!, (req.body as { helpful: boolean }).helpful);
     res.json({ data: { ok: true } });
+  }),
+);
+
+// ---- public Help Center: the same answers the assistant uses (admin-only entries excluded) ----
+assistantRouter.get(
+  '/help/faqs',
+  asyncHandler(async (_req, res) => {
+    await ensureStarterKnowledge();
+    const rows = await AssistantKnowledge.find({ active: true, audience: { $in: ['all', 'buyer', 'seller'] } })
+      .sort({ hits: -1, createdAt: 1 })
+      .limit(300)
+      .lean();
+    const data: HelpFaqDTO[] = rows.map((k) => ({ id: String(k._id), question: k.question, answer: k.answer, topic: k.topic ?? 'other', audience: k.audience }));
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json({ data });
   }),
 );
 
@@ -87,6 +105,7 @@ const toDTO = (k: IAssistantKnowledge & { _id: Types.ObjectId }): KnowledgeDTO =
   question: k.question,
   answer: k.answer,
   audience: k.audience,
+  topic: k.topic ?? 'other',
   active: k.active,
   hits: k.hits,
   createdAt: k.createdAt.toISOString(),
@@ -107,9 +126,10 @@ assistantRouter.post(
   ...MANAGE,
   validate({ body: knowledgeInputSchema.extend({ gapId: objectIdSchema.optional() }) }),
   asyncHandler(async (req, res) => {
-    const { question, answer, audience, active, gapId } = req.body as z.infer<typeof knowledgeInputSchema> & { gapId?: string };
-    const k = await AssistantKnowledge.create({ question, answer, audience, active, createdBy: new Types.ObjectId(req.user!.id) });
+    const { question, answer, audience, topic, active, gapId } = req.body as z.infer<typeof knowledgeInputSchema> & { gapId?: string };
+    const k = await AssistantKnowledge.create({ question, answer, audience, topic, active, createdBy: new Types.ObjectId(req.user!.id) });
     clearKnowledgeCache();
+    await audit({ action: 'admin.assistant_knowledge_created', targetType: 'AssistantKnowledge', targetId: k._id, meta: { question, audience }, req });
     if (gapId) await AssistantGap.updateOne({ _id: new Types.ObjectId(gapId) }, { $set: { resolved: true } });
     res.status(201).json({ data: toDTO(k.toObject()) });
   }),
@@ -123,10 +143,12 @@ assistantRouter.patch(
   asyncHandler(async (req, res) => {
     const b = req.body as z.infer<typeof knowledgeUpdateSchema>;
     const set: Record<string, unknown> = {};
-    for (const f of ['question', 'answer', 'audience', 'active'] as const) if (b[f] !== undefined) set[f] = b[f];
+    for (const f of ['question', 'answer', 'audience', 'topic', 'active'] as const) if (b[f] !== undefined) set[f] = b[f];
+    const before = await AssistantKnowledge.findById(req.params.id).lean();
     const k = await AssistantKnowledge.findByIdAndUpdate(req.params.id, { $set: set }, { new: true }).lean();
     if (!k) throw notFound('Entry');
     clearKnowledgeCache();
+    await audit({ action: 'admin.assistant_knowledge_updated', targetType: 'AssistantKnowledge', targetId: k._id, meta: { before: { question: before?.question, answer: before?.answer, active: before?.active }, changed: Object.keys(set) }, req });
     res.json({ data: toDTO(k) });
   }),
 );
@@ -136,9 +158,10 @@ assistantRouter.delete(
   ...MANAGE,
   idParams,
   asyncHandler(async (req, res) => {
-    const r = await AssistantKnowledge.deleteOne({ _id: new Types.ObjectId(req.params.id) });
-    if (!r.deletedCount) throw notFound('Entry');
+    const doc = await AssistantKnowledge.findOneAndDelete({ _id: new Types.ObjectId(req.params.id) }).lean();
+    if (!doc) throw notFound('Entry');
     clearKnowledgeCache();
+    await audit({ action: 'admin.assistant_knowledge_deleted', targetType: 'AssistantKnowledge', targetId: doc._id, meta: { question: doc.question, answer: doc.answer }, req });
     res.json({ data: { ok: true } });
   }),
 );

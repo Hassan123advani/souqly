@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import i18n from '@/i18n';
+import i18n, { setI18nLanguage } from '@/i18n';
 import { useMe } from '@/api/auth';
 import { applyLanguage, applyTheme, useUi } from '@/stores/ui';
 
@@ -28,7 +28,7 @@ export function AppEffects() {
 
   useEffect(() => {
     applyLanguage(language);
-    if (i18n.language !== language) void i18n.changeLanguage(language);
+    if (i18n.language !== language) void setI18nLanguage(language);
   }, [language]);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 import type { AssistantAction, AssistantLink, AssistantProduct, AssistantScope, AssistantVoice } from '@souqly/shared';
 import { ASSISTANT_MAX_CHARS, ASSISTANT_MAX_TURNS } from '@souqly/shared';
 import { Bot, CheckCircle2, RotateCcw, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp, Zap } from 'lucide-react';
-import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { useAssistantAction, useAssistantChat, useAssistantFeedback, type AssistantTurn } from '@/api/assistant';
@@ -9,6 +9,9 @@ import { getErrorCode, getErrorMessage } from '@/api/client';
 import { useFlag } from '@/api/config';
 import { Button, Price, Sheet } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { useAssistantUi } from '@/stores/assistant';
+import { useConsent } from '@/stores/consent';
+import { linkifyPaths } from './linkify';
 
 type ActionState = 'idle' | 'running' | 'done' | 'failed' | 'dismissed';
 type Msg = AssistantTurn & {
@@ -32,29 +35,34 @@ const SUGGESTIONS: Record<AssistantScope, string[]> = {
 const storageKey = (scope: AssistantScope) => `souqly-assistant-${scope}`;
 const uid = () => Math.random().toString(36).slice(2);
 
-/** Turns in-app paths like /account/orders inside the answer into links (the model is told to write them). */
-function richText(text: string, onNavigate: () => void): ReactNode {
-  const parts = text.split(/(\/(?:[a-z0-9-]+)(?:\/[A-Za-z0-9-]+)*(?:\?[A-Za-z0-9=&%+-]+)?)/g);
-  return parts.map((p, i) =>
-    i % 2 === 1 && /^\/[a-z]/.test(p) ? (
-      <Link key={i} to={p} onClick={onNavigate} className="font-semibold text-primary-700 underline underline-offset-2 dark:text-primary-300">
-        {p}
-      </Link>
-    ) : (
-      <Fragment key={i}>{p}</Fragment>
-    ),
-  );
-}
-
 /**
  * Souqly Assistant: floating help button + chat panel. Shown only when the server enables the
- * `aiAssistant` flag (which also requires the Gemini key). The conversation lives in sessionStorage.
+ * `aiAssistant` flag. Gemini answers when its key works; otherwise the free built-in smart engine does. The conversation lives in sessionStorage.
  */
 export function AssistantWidget({ scope }: { scope: AssistantScope }) {
   const { t, i18n } = useTranslation();
   const enabled = useFlag('aiAssistant');
+  // The cookie banner sits in the same corner: show the button once the visitor has answered it.
+  const consentPending = useConsent((s) => s.choice === null);
+  // Slide the floating button away while the user scrolls down (it would cover content and footer links)
+  // and bring it back as soon as they scroll up.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 12) return;
+      setTucked(y > last && y > 240);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const location = useLocation();
-  const [open, setOpen] = useState(false);
+  const open = useAssistantUi((s) => s.open);
+  const setOpen = useAssistantUi((s) => s.setOpen);
+  const pending = useAssistantUi((s) => s.pending);
+  const epoch = useAssistantUi((s) => s.epoch);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Msg[]>(() => {
     try {
@@ -64,6 +72,10 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     }
   });
   const chat = useAssistantChat(scope);
+  // Another account signed in / signed out: start fresh (shared devices).
+  useEffect(() => {
+    if (epoch) setMessages([]);
+  }, [epoch]);
   const feedback = useAssistantFeedback();
   const action = useAssistantAction(scope);
   const endRef = useRef<HTMLDivElement>(null);
@@ -73,6 +85,14 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
     sessionStorage.setItem(storageKey(scope), JSON.stringify(messages.slice(-30)));
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages, scope, chat.isPending]);
+
+  // Questions sent from elsewhere (e.g. the Ctrl+K palette) are asked as soon as the panel is open.
+  useEffect(() => {
+    if (!open || !pending || !enabled) return;
+    const q = useAssistantUi.getState().takePending();
+    if (q) send(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send is recreated each render; run once per pending question
+  }, [open, pending, enabled]);
 
   if (!enabled) return null;
 
@@ -141,7 +161,12 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t('assistant.open')}
-        className="fixed bottom-36 end-4 z-30 flex h-12 items-center gap-2 rounded-pill bg-primary px-4 font-semibold text-primary-fg shadow-pop transition-transform duration-150 ease-souq hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 motion-reduce:transition-none md:bottom-24 md:end-8"
+        className={cn(
+          'fixed bottom-24 end-8 z-30 hidden h-12 items-center gap-2 rounded-pill bg-primary px-4 font-semibold text-primary-fg shadow-pop transition-all duration-250 ease-souq hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 motion-reduce:transition-none md:flex',
+          tucked && 'pointer-events-none translate-y-6 opacity-0',
+          // The Help Center has its own large "Ask" card.
+          (consentPending || location.pathname === '/help') && 'md:hidden',
+        )}
       >
         <Sparkles className="size-5 text-accent" aria-hidden />
         <span className="hidden sm:inline">{t('assistant.button')}</span>
@@ -152,7 +177,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
             {messages.length === 0 && (
               <div className="space-y-4">
-                <div className="flex items-start gap-3 rounded-lg bg-primary-50 p-4 text-primary-900 dark:bg-primary-950 dark:text-primary-100">
+                <div className="flex items-start gap-3 rounded-lg bg-primary-50 p-4 text-primary-900">
                   <Bot className="mt-0.5 size-6 shrink-0" aria-hidden />
                   <p className="text-sm leading-relaxed">{t(`assistant.welcome.${scope}`)}</p>
                 </div>
@@ -163,7 +188,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                       key={k}
                       type="button"
                       onClick={() => send(t(`assistant.suggest.${scope}.${k}`))}
-                      className="min-h-11 rounded-pill border border-border-strong bg-surface px-4 py-2 text-start text-sm hover:border-primary hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-primary-950"
+                      className="min-h-11 rounded-pill border border-border-strong bg-surface px-4 py-2 text-start text-sm hover:border-primary hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       {t(`assistant.suggest.${scope}.${k}`)}
                     </button>
@@ -174,18 +199,19 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
 
             {messages.map((m) =>
               m.role === 'user' ? (
-                <div key={m.id} className="ms-10 whitespace-pre-wrap rounded-lg rounded-ee-sm bg-primary px-3.5 py-2.5 text-sm text-primary-fg">
+                <div key={m.id} dir="auto" className="ms-10 whitespace-pre-wrap rounded-lg rounded-ee-sm bg-primary px-3.5 py-2.5 text-sm text-primary-fg">
                   {m.text}
                 </div>
               ) : (
                 <div key={m.id} className="me-6 space-y-2">
                   <div
+                    dir="auto"
                     className={cn(
                       'whitespace-pre-wrap rounded-lg rounded-es-sm px-3.5 py-2.5 text-sm leading-relaxed',
                       m.error ? 'border border-danger/40 bg-danger/5 text-fg' : 'bg-surface-2 text-fg',
                     )}
                   >
-                    {richText(m.text.replace(/\*\*/g, ''), close)}
+                    {linkifyPaths(m.text.replace(/\*\*/g, ''), close)}
                   </div>
                   {!!m.products?.length && (
                     <ul className="grid grid-cols-2 gap-2">
@@ -209,7 +235,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                         const state = a.state ?? 'idle';
                         return (
                           <li key={a.key} className={cn('rounded-md border bg-surface p-3 shadow-card', a.danger ? 'border-danger/40' : 'border-primary/40')}>
-                            <p className="flex items-center gap-1.5 text-sm font-semibold">
+                            <p dir="auto" className="flex items-center gap-1.5 text-sm font-semibold">
                               <Zap className={cn('size-4 shrink-0', a.danger ? 'text-danger' : 'text-accent')} aria-hidden />
                               {a.title}
                             </p>
@@ -248,7 +274,7 @@ export function AssistantWidget({ scope }: { scope: AssistantScope }) {
                           key={l.href}
                           to={l.href}
                           onClick={close}
-                          className="inline-flex min-h-9 items-center rounded-pill bg-primary-50 px-3 text-xs font-semibold text-primary-800 hover:bg-primary-100 dark:bg-primary-950 dark:text-primary-200"
+                          className="inline-flex min-h-9 items-center rounded-pill bg-primary-50 px-3 text-xs font-semibold text-primary-800 hover:bg-primary-100"
                         >
                           {l.label} →
                         </Link>

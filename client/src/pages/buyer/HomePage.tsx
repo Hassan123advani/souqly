@@ -9,6 +9,7 @@ import { Badge, Button, Container, ErrorState, SectionHeader, Skeleton } from '@
 import { HeroCarousel } from '@/components/home/HeroCarousel';
 import { FlashSaleStrip } from '@/components/home/FlashSaleStrip';
 import { CategoryTile } from '@/components/catalog/CategoryIcon';
+import { BrandStrip } from '@/components/home/BrandStrip';
 import { ProductRail, Rail } from '@/components/product/Rail';
 import { LoadMore, ProductGrid, ProductGridSkeleton } from '@/components/product/ProductGrid';
 import { StoreCard, StoreCardSkeleton } from '@/components/product/StoreCard';
@@ -214,7 +215,7 @@ export default function HomePage() {
             {home.isPending
               ? Array.from({ length: 12 }).map((_, i) => (
                   <li key={i} className="flex flex-col items-center gap-2">
-                    <Skeleton className="aspect-[5/6] w-full max-w-[88px] rounded-t-[999px] rounded-b-lg" />
+                    <Skeleton className="mx-auto size-16 rounded-2xl sm:size-[72px]" />
                     <Skeleton className="h-2.5 w-3/4" />
                   </li>
                 ))
@@ -226,7 +227,7 @@ export default function HomePage() {
             {!home.isPending && (
               <li>
                 <Link to="/categories" className="group flex flex-col items-center gap-2 text-center">
-                  <span className="grid aspect-[5/6] w-full max-w-[88px] place-items-center rounded-t-[999px] rounded-b-lg border border-dashed border-border-strong bg-surface-2 text-fg-muted transition group-hover:border-primary-500 group-hover:text-primary-700">
+                  <span className="grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-primary-50 to-primary-100 text-primary-700 shadow-sm ring-1 ring-primary-200/60 transition duration-250 ease-souq group-hover:-translate-y-0.5 group-hover:scale-105 group-hover:shadow-card dark:from-primary-900/40 dark:to-primary-800/30 dark:text-primary-100 dark:ring-primary-700/40 sm:size-[72px]">
                     <LayoutGrid className="size-7" aria-hidden />
                   </span>
                   <span className="text-xs font-semibold text-fg sm:text-[13px]">{t('catalog.allCategories')}</span>
@@ -268,6 +269,7 @@ export default function HomePage() {
           })
         )}
 
+        <BrandStrip />
         <RecentlyViewed />
         <JustForYou />
 

@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Heart, Search, ShoppingCart } from 'lucide-react';
+import { Heart, Search } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
-import { CountBadge, IconButton } from '@/components/ui';
+import { IconButton } from '@/components/ui';
 import { CategoryMenu } from '@/components/catalog/CategoryMenu';
 import { SearchBox } from '@/components/catalog/SearchBox';
-import { useCart } from '@/stores/cart';
+import { MiniCart } from '@/components/cart/MiniCart';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { HeaderChatLink } from '@/components/chat/HeaderChatLink';
+import { AssistantHeaderButton } from '@/components/assistant/AssistantHeaderButton';
 import { AccountMenu } from './AccountMenu';
 import { LanguageSwitcher, ThemeToggle } from './Switchers';
 
@@ -45,7 +46,6 @@ function MobileSearch() {
 
 export function Header() {
   const { t } = useTranslation();
-  const count = useCart((s) => s.count);
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-bg/85 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/75">
       <div className="mx-auto flex h-16 w-full max-w-[1320px] items-center gap-2 px-4 sm:gap-4 sm:px-6 lg:h-[72px] lg:px-8">
@@ -70,12 +70,8 @@ export function Header() {
             <Heart className="size-[18px]" />
           </IconButton>
           <HeaderChatLink />
-          <span className="relative hidden md:inline-flex">
-            <IconButton label={t('nav.cartCount', { count })} to="/cart">
-              <ShoppingCart className="size-[18px]" />
-            </IconButton>
-            <CountBadge count={count} />
-          </span>
+          <MiniCart />
+          <AssistantHeaderButton />
           <NotificationBell />
           <AccountMenu />
         </nav>

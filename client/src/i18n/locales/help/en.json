@@ -1,0 +1,43 @@
+{
+  "help": {
+    "title": "Help Center",
+    "heading": "How can we help?",
+    "subtitle": "Search answers about orders, delivery, returns, payments and selling, or ask the Souqly Assistant.",
+    "audience": "I am",
+    "side": {
+      "shop": "Shopping",
+      "sell": "Selling"
+    },
+    "search": "Search for help, e.g. return, delivery, COD",
+    "clear": "Clear search",
+    "popular": "Popular:",
+    "topics": {
+      "orders": "Orders",
+      "delivery": "Delivery",
+      "returns": "Returns & refunds",
+      "payments": "Payments & coins",
+      "account": "Account & safety",
+      "selling": "Selling on Souqly",
+      "other": "Other"
+    },
+    "articles_one": "{{count}} answer",
+    "articles_other": "{{count}} answers",
+    "faqTitle": "Frequently asked questions",
+    "results": "Search results",
+    "showAll": "Show all",
+    "noResults": "No answer found yet",
+    "noResultsAsk": "Ask the Souqly Assistant: it checks your orders and our latest answers.",
+    "noResultsTicket": "Open a support ticket and our team will reply.",
+    "askThis": "Ask the assistant",
+    "askTitle": "Ask Souqly Assistant",
+    "askBody": "Get an instant answer in English, Urdu or Roman Urdu. It can also track or cancel your order.",
+    "askCta": "Start chatting",
+    "ticketTitle": "Still stuck?",
+    "ticketBody": "Open a support ticket and our team will get back to you.",
+    "openTicket": "Open a ticket",
+    "emailTitle": "Email us",
+    "sellTitle": "Want to sell?",
+    "sellBody": "Open your own shop on Souqly in minutes.",
+    "sellCta": "Start selling"
+  }
+}

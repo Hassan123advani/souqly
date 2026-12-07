@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type Query, type QueryClient } from '@tanstack/react-query';
+import { useAssistantUi } from '@/stores/assistant';
 import type { LoginInput, SignupInput } from '@souqly/shared';
 import { clearRecentlyViewed } from '@/lib/recentlyViewed';
 import { clearRecentSearches } from '@/lib/recentSearches';
@@ -47,6 +48,7 @@ function resetSession(qc: QueryClient, user: MeUser | null) {
 function useSignedIn() {
   const qc = useQueryClient();
   return (user: MeUser) => {
+    useAssistantUi.getState().resetHistory();
     resetSession(qc, user);
     socketSignedIn();
   };
@@ -75,6 +77,7 @@ export function useSignedOut() {
     socketSignedOut();
     clearRecentlyViewed();
     clearRecentSearches();
+    useAssistantUi.getState().resetHistory();
     resetSession(qc, null);
   };
 }

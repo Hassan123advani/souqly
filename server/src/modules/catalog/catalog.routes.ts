@@ -37,7 +37,9 @@ const slugParams = z.object({ slug: z.string().trim().toLowerCase().min(1).max(1
 
 /** Short public caching for anonymous GETs (the API default is no-store). */
 const publicCache = (seconds: number) => (req: { cookies?: Record<string, string> }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
-  if (!req.cookies?.sq_at) res.setHeader('Cache-Control', `public, max-age=${seconds}`);
+  // s-maxage lets the Vercel CDN serve repeat anonymous hits without waking the function;
+  // stale-while-revalidate hides the refresh latency.
+  if (!req.cookies?.sq_at) res.setHeader('Cache-Control', `public, max-age=${seconds}, s-maxage=${seconds}, stale-while-revalidate=${seconds * 4}`);
   next();
 };
 
@@ -68,6 +70,7 @@ marketplaceRouter.get(
 
 marketplaceRouter.get(
   '/catalog/brands',
+  publicCache(60),
   validate({ query: brandListQuerySchema }),
   asyncHandler(async (req, res) => {
     const q = req.query as z.infer<typeof brandListQuerySchema>;
@@ -120,6 +123,7 @@ marketplaceRouter.get(
 
 marketplaceRouter.get(
   '/products/:slug/related',
+  publicCache(60),
   validate({ params: slugParams }),
   asyncHandler(async (req, res) => {
     res.json({ data: await relatedProducts(req.params.slug!) });
@@ -128,6 +132,7 @@ marketplaceRouter.get(
 
 marketplaceRouter.get(
   '/products/:slug/more-from-store',
+  publicCache(60),
   validate({ params: slugParams }),
   asyncHandler(async (req, res) => {
     res.json({ data: await moreFromStore(req.params.slug!) });
@@ -136,6 +141,7 @@ marketplaceRouter.get(
 
 marketplaceRouter.get(
   '/products/:slug/bought-together',
+  publicCache(60),
   validate({ params: slugParams }),
   asyncHandler(async (req, res) => {
     res.json({ data: await boughtTogether(req.params.slug!) });
@@ -153,6 +159,7 @@ marketplaceRouter.get(
 
 marketplaceRouter.get(
   '/flash-sales/current',
+  publicCache(15),
   asyncHandler(async (_req, res) => {
     res.json({ data: await getCurrentFlashSale() });
   }),
@@ -221,6 +228,7 @@ marketplaceRouter.delete(
 // ---- stores (public) ----
 marketplaceRouter.get(
   '/stores',
+  publicCache(30),
   validate({ query: storeListQuerySchema }),
   asyncHandler(async (req, res) => {
     const { items, nextCursor } = await listStores(req.query as unknown as StoreListQuery);

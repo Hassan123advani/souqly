@@ -30,7 +30,11 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Only the shell is precached. Precaching every lazy route chunk (~5 MB) made the first visit
+        // download the whole app in the background and compete with the page the user is looking at.
+        // Route chunks are hashed and immutable, so they are cached on first use instead.
+        globPatterns: ['**/*.{html,css,svg,png,webp,woff2}', 'assets/{index,react,query,i18n,radix}-*.js'],
+        globIgnores: ['**/leaflet-*.css'],
         // Web push + notification click handlers (plain script in public/).
         importScripts: ['/push-sw.js'],
         // SPA shell is precached, so client routes work offline. Routes on the denylist
@@ -39,6 +43,11 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/socket\.io/, /^\/sitemap\.xml$/, /^\/robots\.txt$/],
         runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/') && url.pathname.endsWith('.js'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'route-chunks', expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+          },
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
             handler: 'StaleWhileRevalidate',

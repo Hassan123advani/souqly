@@ -135,7 +135,7 @@ function MegaPanel({ id, onClose, buttonRef }: { id: string; onClose: () => void
                           className="group flex items-center gap-3 rounded-md border border-transparent p-2.5 text-sm text-fg transition-colors hover:border-border hover:bg-surface-2"
                         >
                           <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-2 text-fg-muted transition-colors group-hover:bg-surface group-hover:text-primary-700">
-                            <CategoryIcon name={s.icon} className="size-4" />
+                            <CategoryIcon name={s.icon} slug={s.slug} className="size-4" />
                           </span>
                           <span className="line-clamp-2 font-medium">{localized(s.name)}</span>
                         </Link>

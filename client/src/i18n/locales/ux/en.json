@@ -1,0 +1,37 @@
+{
+  "nav": {
+    "new": "New"
+  },
+  "palette": {
+    "title": "Quick jump",
+    "button": "Search pages…",
+    "placeholder": "Type a page name, e.g. orders, billing…",
+    "hint": "Use the arrow keys and Enter to open a page.",
+    "ask": "Ask the assistant:",
+    "empty": "No page matches. Try another word.",
+    "move": "move",
+    "open": "open"
+  },
+  "quickView": {
+    "button": "Quick view",
+    "details": "View full details",
+    "aria": "Quick view of {{title}}"
+  },
+  "miniCart": {
+    "title": "Your cart",
+    "view": "View cart",
+    "checkout": "Check out",
+    "subtotal": "Subtotal",
+    "empty": "Your cart is empty",
+    "qty": "Qty {{n}}"
+  },
+  "topBar": {
+    "delivery": "Free delivery on eligible orders",
+    "sell": "Sell on Souqly",
+    "help": "Help Center"
+  },
+  "brands": {
+    "title": "Top brands",
+    "eyebrow": "Official stores"
+  }
+}
