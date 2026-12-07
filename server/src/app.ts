@@ -17,6 +17,7 @@ import { cartRouter } from './modules/cart/cart.routes';
 import { marketplaceRouter } from './modules/catalog/catalog.routes';
 import { checkoutRouter } from './modules/checkout/checkout.routes';
 import { configRouter } from './modules/config/config.routes';
+import { cronRouter } from './modules/cron/cron.routes';
 import { ordersRouter } from './modules/orders/orders.routes';
 import { riderRouter } from './modules/delivery/rider.routes';
 import { sellerRidersRouter } from './modules/delivery/sellerRiders.routes';
@@ -43,7 +44,19 @@ import { socialUploadRouter } from './modules/reviews/media';
 import { reviewRouter, sellerReviewRouter } from './modules/reviews/review.routes';
 import { walletRouter } from './modules/wallet/wallet.routes';
 import { wishlistRouter } from './modules/wishlists/wishlist.routes';
+// Phase 10: seller growth
+import { affiliateRouter } from './modules/affiliate/affiliate.routes';
+import { sellerAnalyticsRouter } from './modules/analytics/analytics.routes';
+import { sellerBulkRouter } from './modules/bulk/bulk.routes';
+import { sellerFinanceRouter } from './modules/finance/finance.routes';
+import { sellerHealthRouter } from './modules/health/health.routes';
+import { adminNominationsRouter, publicMarketingRouter, sellerMarketingRouter } from './modules/marketing/marketing.routes';
+import { adminPlanRouter, sellerPlanRouter } from './modules/plans/plan.routes';
+import { publicReceiptRouter, sellerPosRouter } from './modules/pos/pos.routes';
 import { UPLOADS_DIR } from './services/storage';
+// Billing: subscriptions, 15% commission, invoices (docs/api-billing.md)
+import { adminBillingRouter } from './modules/billing/adminBilling.routes';
+import { publicPlansRouter, sellerBillingRouter, webhookRouter } from './modules/billing/billing.routes';
 
 /** Paths whose query strings carry secrets (OAuth code/state) and are never logged. */
 const SECRET_QUERY_PATHS = ['/api/v1/auth/google/callback'];
@@ -103,6 +116,10 @@ export function createApp() {
     res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /account\nDisallow: /seller\nDisallow: /admin\n`);
   });
 
+  // Payment gateway webhooks need the RAW body for signature checks: mounted before the JSON parser,
+  // the JSON content-type gate and CORS (server-to-server; authenticated only by the signature).
+  app.use('/api/v1/webhooks', rateLimits.general, webhookRouter);
+
   const api = Router();
   api.use(
     cors({
@@ -122,6 +139,7 @@ export function createApp() {
     next();
   });
   api.use(rateLimits.general);
+  api.use('/', cronRouter); // /internal/cron/:job (CRON_SECRET bearer; runs during maintenance too)
   api.use(maintenanceGate);
 
   api.use('/', configRouter); // /health, /config/public
@@ -155,6 +173,22 @@ export function createApp() {
   api.use('/', reviewRouter); // /products/:slug/reviews*, /reviews*
   api.use('/', qaRouter); // /products/:slug/questions
   api.use('/uploads', tempUploadsRouter); // POST /uploads/temp
+  // Phase 10: seller growth (docs/api-growth.md)
+  api.use('/seller/marketing', sellerMarketingRouter);
+  api.use('/seller/finance', sellerFinanceRouter);
+  api.use('/seller/pos', sellerPosRouter);
+  api.use('/seller/billing', sellerBillingRouter);
+  api.use('/admin', adminBillingRouter); // /admin/billing/* (per-route can())
+  api.use('/', publicPlansRouter); // GET /plans
+  api.use('/seller', sellerBulkRouter); // /seller/products/export.csv|import-template.csv|import (before /products/:id)
+  api.use('/seller', sellerAnalyticsRouter); // /seller/analytics
+  api.use('/seller', sellerHealthRouter); // /seller/health*
+  api.use('/seller', sellerPlanRouter); // /seller/plan*
+  api.use('/admin', adminPlanRouter); // /admin/plan-requests*
+  api.use('/admin', adminNominationsRouter); // /admin/campaigns/:id/nominations/:nominationId
+  api.use('/affiliate', affiliateRouter);
+  api.use('/', publicReceiptRouter); // /r/:token
+  api.use('/', publicMarketingRouter); // /products/:slug/promotions, share images
   api.use('/admin', adminStoresRouter);
   api.use('/admin', adminRouter); // Phase 9 Super Admin API
   api.use('/support', supportRouter);

@@ -15,6 +15,9 @@ import { Order, type OrderDoc, type OrderLean } from './order.model';
 import { restoreOrderStock } from './stock';
 import { notifyOrderStatus } from '../notifications/orderNotifications';
 import { refundOrderCoins } from '../loyalty/coinsRefund';
+import { creditAffiliateOnDelivery, voidAffiliateCommission } from '../affiliate/affiliate.service';
+import { ledgerOnDelivered, reconcileLedger } from '../finance/finance.service';
+import { syncOrderReversals } from '../billing/commission.service';
 import { onOrderDelivered } from '../loyalty/rewards.service';
 
 /** `SQ-YYMMDD-XXXXX` (UTC date + 5 unambiguous uppercase chars). */
@@ -161,7 +164,18 @@ export async function transitionOrder(
   });
   void notifyStatus(updated, to, otp);
   void notifyOrderStatus(updated, to);
-  if (to === 'delivered') await onOrderDelivered(updated); // Phase 8: coins + referral rewards (idempotent, never throws)
+  if (to === 'delivered') {
+    await onOrderDelivered(updated); // Phase 8: coins + referral rewards (idempotent, never throws)
+    await ledgerOnDelivered(updated); // Phase 10: seller ledger credit (idempotent, never throws)
+    await creditAffiliateOnDelivery(updated); // Phase 10: affiliate commission (idempotent, never throws)
+  }
+  // Affiliate commission is only paid after the return window; a cancel / return / refund voids it (M3).
+  if (to === 'cancelled' || to === 'returned' || to === 'refunded') await voidAffiliateCommission(updated._id);
+  // Billing: commission reversal for return refunds / a forced cancel after delivery (idempotent, never throws).
+  if (to === 'refunded' || to === 'cancelled') {
+    await syncOrderReversals(updated._id);
+    await reconcileLedger(updated.storeId).catch((err) => logger.warn({ err, order: updated.number }, 'Ledger reconcile after refund failed (retried on next finance read / sweep)'));
+  }
   return updated;
 }
 

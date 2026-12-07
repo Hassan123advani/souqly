@@ -1,5 +1,6 @@
 import {
   PERMISSIONS,
+  PLATFORM_COMMISSION_BPS,
   adminReasonSchema,
   adminStoreCommissionSchema,
   adminStoreListQuerySchema,
@@ -18,12 +19,14 @@ import { validate } from '../../middleware/validate';
 import { audit } from '../audit/audit.service';
 import { invalidateStoreIndex } from '../catalog/catalog.service';
 import { CommissionRule } from '../commission/commission.model';
+import { adminSetPlan } from '../billing/billing.service';
 import { notify } from '../notifications/notification.service';
 import { maskBusiness, maskPayout } from '../onboarding/sensitive';
 import { Order } from '../orders/order.model';
 import { Store } from '../stores/store.model';
 import { StoreMember } from '../stores/storeMember.model';
 import { User } from '../users/user.model';
+import { listSort } from './common';
 import { can, iso, oid, q } from './common';
 import { GMV_EXCLUDED } from './dashboard.routes';
 
@@ -68,9 +71,10 @@ adminStoresAdminRouter.get(
   validate({ query: adminStoreListQuerySchema }),
   asyncHandler(async (req, res) => {
     const f = q<StoreListQuery>(req);
+    const srt = listSort(f.sort, { key: 'followers', field: 'followerCount' });
     if (f.format === 'csv') {
       await audit({ action: 'admin.export_csv', targetType: 'Store', meta: { resource: 'stores' }, req });
-      const cursor = Store.find(storeFilter(f)).select(STORE_FIELDS).sort({ _id: -1 }).lean<StoreRow[]>().cursor() as AsyncIterable<StoreRow>;
+      const cursor = Store.find(storeFilter(f)).select(STORE_FIELDS).sort(cursorSort(srt.field, srt.dir)).lean<StoreRow[]>().cursor() as AsyncIterable<StoreRow>;
       return streamCsv(res, 'stores.csv', [
         { header: 'id', value: (s: StoreRow) => String(s._id) },
         { header: 'name', value: (s) => s.name },
@@ -82,8 +86,8 @@ adminStoresAdminRouter.get(
         { header: 'createdAt', value: (s) => s.createdAt },
       ], cursor);
     }
-    const rows = await Store.find({ ...storeFilter(f), ...cursorFilter('_id', -1, f.cursor) }).select(STORE_FIELDS).sort(cursorSort('_id', -1)).limit(f.limit + 1).lean();
-    const page = paginate(rows, f.limit, '_id');
+    const rows = await Store.find({ ...storeFilter(f), ...cursorFilter(srt.field, srt.dir, f.cursor) }).select(STORE_FIELDS).sort(cursorSort(srt.field, srt.dir)).limit(f.limit + 1).lean();
+    const page = paginate(rows, f.limit, srt.field);
     res.json({ data: page.items.map((s) => toRow(s as unknown as StoreRow)), meta: { nextCursor: page.nextCursor } });
   }),
 );
@@ -122,7 +126,12 @@ adminStoresAdminRouter.get(
         owner: owner ? { id: String(owner._id), name: owner.name, email: owner.email ?? null, phone: owner.phone ?? null, status: owner.status } : null,
         members,
         stats: { gmv: orderStats[0]?.gmv ?? 0, orders: orderStats[0]?.orders ?? 0 },
-        commissionOverrideBps: commission?.isActive ? commission.bps : null,
+        // Retired per-store overrides are never applied (D-079); kept only for history.
+        commissionOverrideBps: null,
+        legacyCommissionOverrideBps: commission?.isActive ? commission.bps : null,
+        commissionBps: PLATFORM_COMMISSION_BPS,
+        billingStatus: s.billingStatus ?? 'active',
+        billingSuspension: s.billingStatus === 'suspended' && s.billingSuspension ? { reason: s.billingSuspension.reason, at: iso(s.billingSuspension.at) } : null,
         hasBusinessInfo: !!s.business,
       },
     });
@@ -192,11 +201,15 @@ adminStoresAdminRouter.patch(
 
 adminStoresAdminRouter.patch(
   '/stores/:id/plan',
-  ...can(PERMISSIONS.ADMIN_STORES_MANAGE),
+  // Comping a paid plan is a billing action: billing.manage, not stores.manage (security review H2).
+  ...can(PERMISSIONS.ADMIN_BILLING_MANAGE),
   validate({ params: idParams, body: adminStorePlanSchema }),
   asyncHandler(async (req, res) => {
-    const s = await setStoreFields(req, {}, { $set: { plan: req.body.plan } }, 'admin.store_plan_changed', { plan: req.body.plan });
-    res.json({ data: { id: String(s._id), plan: s.plan } });
+    // Routed through billing so the subscription and an adjustment record stay consistent (docs/api-billing.md §8).
+    const storeId = oid(req.params.id!);
+    if (!(await Store.exists({ _id: storeId }))) throw notFound('Store');
+    const sub = await adminSetPlan(req, storeId, req.body.plan, 'Admin plan change');
+    res.json({ data: { id: String(storeId), plan: sub.plan } });
   }),
 );
 
@@ -204,13 +217,9 @@ adminStoresAdminRouter.put(
   '/stores/:id/commission',
   ...can(PERMISSIONS.ADMIN_STORES_MANAGE),
   validate({ params: idParams, body: adminStoreCommissionSchema }),
-  asyncHandler(async (req, res) => {
-    const storeId = oid(req.params.id!);
-    if (!(await Store.exists({ _id: storeId }))) throw notFound('Store');
-    const bps = req.body.bps as number | null;
-    if (bps === null) await CommissionRule.deleteOne({ scope: 'store', storeId });
-    else await CommissionRule.updateOne({ scope: 'store', storeId, categoryId: null }, { $set: { bps, isActive: true } }, { upsert: true });
-    await audit({ action: 'admin.store_commission_set', targetType: 'Store', targetId: storeId, storeId, meta: { bps }, req });
-    res.json({ data: { id: String(storeId), commissionOverrideBps: bps } });
+  asyncHandler(async (req) => {
+    // Commission is a flat platform rate (D-079): per-store overrides are retired.
+    if (!(await Store.exists({ _id: oid(req.params.id!) }))) throw notFound('Store');
+    throw new AppError(409, 'COMMISSION_FIXED', `Commission is a flat ${PLATFORM_COMMISSION_BPS / 100}% on every sale for every plan`, { commissionBps: PLATFORM_COMMISSION_BPS });
   }),
 );

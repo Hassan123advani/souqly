@@ -1,5 +1,6 @@
 import {
   PERMISSIONS,
+  PLATFORM_COMMISSION_BPS,
   adminCommissionRuleSchema,
   adminCommissionRuleUpdateSchema,
   adminFinanceReportQuerySchema,
@@ -9,7 +10,7 @@ import {
   formatMoney,
   objectIdSchema,
 } from '@souqly/shared';
-import { Router, type Request } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import { AppError, notFound } from '../../lib/AppError';
 import { asyncHandler } from '../../lib/asyncHandler';
@@ -18,19 +19,26 @@ import { cursorFilter, cursorSort, paginate } from '../../lib/pagination';
 import { validate } from '../../middleware/validate';
 import { audit } from '../audit/audit.service';
 import { CommissionRule } from '../commission/commission.model';
+import { reconcileLedger } from '../finance/finance.service';
 import { notify } from '../notifications/notification.service';
 import { Order } from '../orders/order.model';
 import { Payout, type PayoutLean, type PayoutStatus } from '../payouts/payout.model';
 import { Store } from '../stores/store.model';
 import { WalletTransaction } from '../wallet/walletTransaction.model';
 import { can, iso, oid, q, range } from './common';
+import { categoryNames, storeNames } from './names';
 import { GMV_EXCLUDED, REVENUE_EXCLUDED } from './dashboard.routes';
 
 export const adminFinanceRouter = Router();
 const idParams = z.object({ id: objectIdSchema });
 
-// ---------------- commission rules ----------------
-const ruleDTO = (r: { _id: unknown; scope: string; categoryId?: unknown; storeId?: unknown; bps: number; isActive: boolean }) => ({
+// ---------------- commission rules (retired, D-079) ----------------
+// The flat PLATFORM_COMMISSION_BPS applies to every sale. Rules are kept for history but never applied,
+// and they can no longer be created, edited or deleted.
+const commissionLocked: RequestHandler = (_req, _res, next) =>
+  next(new AppError(409, 'COMMISSION_FIXED', `Commission is a flat ${PLATFORM_COMMISSION_BPS / 100}% on every sale for every plan`, { commissionBps: PLATFORM_COMMISSION_BPS }));
+type RuleLike = { _id: unknown; scope: string; categoryId?: unknown; storeId?: unknown; bps: number; isActive: boolean };
+const ruleDTO = (r: RuleLike) => ({
   id: String(r._id),
   scope: r.scope,
   categoryId: r.categoryId ? String(r.categoryId) : null,
@@ -38,31 +46,38 @@ const ruleDTO = (r: { _id: unknown; scope: string; categoryId?: unknown; storeId
   bps: r.bps,
   isActive: r.isActive,
 });
+/** Rule DTOs with display names (`category` / `store`) for the admin UI. */
+async function rulesWithNames(rules: RuleLike[]) {
+  const [cats, stores] = await Promise.all([categoryNames(rules.map((r) => r.categoryId)), storeNames(rules.map((r) => r.storeId))]);
+  return rules.map((r) => ({ ...ruleDTO(r), category: r.categoryId ? (cats.get(String(r.categoryId)) ?? null) : null, store: r.storeId ? (stores.get(String(r.storeId)) ?? null) : null }));
+}
 
 adminFinanceRouter.get(
   '/commission-rules',
   ...can(PERMISSIONS.ADMIN_FINANCE_VIEW),
   asyncHandler(async (_req, res) => {
     const rows = await CommissionRule.find().sort({ scope: 1, bps: -1 }).lean();
-    res.json({ data: rows.map(ruleDTO) });
+    res.json({ data: await rulesWithNames(rows), meta: { locked: true, commissionBps: PLATFORM_COMMISSION_BPS } });
   }),
 );
 
 adminFinanceRouter.post(
   '/commission-rules',
   ...can(PERMISSIONS.ADMIN_FINANCE_MANAGE),
+  commissionLocked,
   validate({ body: adminCommissionRuleSchema }),
   asyncHandler(async (req, res) => {
     const b = req.body as z.infer<typeof adminCommissionRuleSchema>;
     const r = await CommissionRule.create({ scope: b.scope, categoryId: b.categoryId ? oid(b.categoryId) : null, storeId: b.storeId ? oid(b.storeId) : null, bps: b.bps, isActive: b.isActive });
     await audit({ action: 'admin.commission_rule_created', targetType: 'CommissionRule', targetId: r._id, meta: ruleDTO(r), req });
-    res.status(201).json({ data: ruleDTO(r) });
+    res.status(201).json({ data: (await rulesWithNames([r]))[0] });
   }),
 );
 
 adminFinanceRouter.patch(
   '/commission-rules/:id',
   ...can(PERMISSIONS.ADMIN_FINANCE_MANAGE),
+  commissionLocked,
   validate({ params: idParams, body: adminCommissionRuleUpdateSchema }),
   asyncHandler(async (req, res) => {
     const set: Record<string, unknown> = {};
@@ -71,13 +86,14 @@ adminFinanceRouter.patch(
     const r = await CommissionRule.findByIdAndUpdate(req.params.id, { $set: set }, { new: true }).lean();
     if (!r) throw notFound('Commission rule');
     await audit({ action: 'admin.commission_rule_updated', targetType: 'CommissionRule', targetId: r._id, meta: set, req });
-    res.json({ data: ruleDTO(r) });
+    res.json({ data: (await rulesWithNames([r]))[0] });
   }),
 );
 
 adminFinanceRouter.delete(
   '/commission-rules/:id',
   ...can(PERMISSIONS.ADMIN_FINANCE_MANAGE),
+  commissionLocked,
   validate({ params: idParams }),
   asyncHandler(async (req, res) => {
     const r = await CommissionRule.findByIdAndDelete(req.params.id).lean();
@@ -145,12 +161,13 @@ async function movePayout(req: Request, from: PayoutStatus[], to: PayoutStatus, 
     if (!(await Payout.exists({ _id: oid(req.params.id!) }))) throw notFound('Payout');
     throw new AppError(409, 'INVALID_PAYOUT_STATE', `Only ${from.join(' / ')} payouts can be moved to ${to}`);
   }
+  if (to === 'rejected') await reconcileLedger(p.storeId).catch(() => undefined); // payout_reversal credit right away
   await audit({ action: `admin.payout_${to}`, targetType: 'Payout', targetId: p._id, storeId: p.storeId, meta: { amount: p.amount, ...set }, req });
   const store = await Store.findById(p.storeId).select('ownerId').lean();
   if (store) {
     void notify({ userId: store.ownerId, type: `payout.${to}`, title: `Payout ${to}`, body: `Your payout of ${formatMoney(p.amount)} is ${to}.`, link: '/seller/finance' });
   }
-  return payoutDTO(p);
+  return payoutDTO(p, (await storeNames([p.storeId])).get(String(p.storeId))?.name);
 }
 
 adminFinanceRouter.post(

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-vercel/
+.vercel/
 coverage/
 .env
 .env.local
@@ -11,3 +13,8 @@ e2e/playwright-report/
 e2e/screenshots/
 .DS_Store
 *.log
+e2e/.explore/
+
+.vercel
+.env*
+!.env.example
