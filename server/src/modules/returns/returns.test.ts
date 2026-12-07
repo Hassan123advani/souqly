@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { Notification } from '../notifications/notification.model';
 import { Product } from '../catalog/product.model';
 import { placeOrder } from '../delivery/deliveryTestFixtures';
 import { Order } from '../orders/order.model';
@@ -84,9 +85,9 @@ describe('returns', () => {
     const bal = await balance();
     const [x, y] = await Promise.all([sellerA.agent.post(api(`/seller/returns/${id}/refund`)).send({}), sellerA.agent.post(api(`/seller/returns/${id}/refund`)).send({})]);
     expect([x.status, y.status].sort()).toEqual([200, 409]);
-    expect(await balance()).toBe(bal + 80_000);
+    expect(await balance()).toBe(bal + 95_000);
     expect((await sellerA.agent.post(api(`/seller/returns/${id}/refund`)).send({})).status).toBe(409);
-    expect(await balance()).toBe(bal + 80_000);
+    expect(await balance()).toBe(bal + 95_000);
     const order = await Order.findById(o.orderId).lean();
     expect(order).toMatchObject({ status: 'refunded', payment: { status: 'refunded' } });
   });
@@ -95,7 +96,12 @@ describe('returns', () => {
     const o = await delivered(item, 1, 1);
     const id = (await buyer.agent.post(api(`/orders/${o.number}/returns`)).send({ items: [{ variantId: item.variantId, qty: 1 }], reason: 'changed_mind' })).body.data.id;
     expect((await sellerA.agent.post(api(`/seller/returns/${id}/reject`)).send({})).status).toBe(400);
+    await new Promise((r) => setTimeout(r, 300)); // fire-and-forget notifications of the earlier steps
+    const deliveredNotes = () => Notification.countDocuments({ userId: buyer.user._id, type: 'order.delivered', 'data.number': o.number });
+    const before = await deliveredNotes();
     const rej = await sellerA.agent.post(api(`/seller/returns/${id}/reject`)).send({ note: 'Used item' });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await deliveredNotes()).toBe(before); // L3: no second "Order delivered" notification
     expect(rej.body.data).toMatchObject({ status: 'rejected', sellerNote: 'Used item', order: { status: 'delivered' } });
     expect((await buyer2.agent.post(api(`/returns/${id}/escalate`)).send({ message: 'Please help me' })).status).toBe(404);
     const esc = await buyer.agent.post(api(`/returns/${id}/escalate`)).send({ message: 'It was unused, please help' });

@@ -48,7 +48,9 @@ planRequestSchema.index({ status: 1, createdAt: -1 });
 planRequestSchema.index({ storeId: 1 }, { unique: true, partialFilterExpression: { status: 'pending' }, name: 'one_pending_per_store' });
 export const PlanRequest = model<IPlanRequest>('PlanRequest', planRequestSchema);
 
-const planOf = (store: { plan?: StorePlan | string }) => PLANS[normalizePlan(store.plan)];
+type PlanSubject = { plan?: StorePlan | string; billingStatus?: string; billingSuspension?: { reason?: string } | null };
+/** Plan used for feature gates and limits. A store suspended for unpaid dues is treated as Free (billing review M8). */
+const planOf = (store: PlanSubject) => PLANS[store.billingStatus === 'suspended' && store.billingSuspension?.reason === 'overdue' ? 'free' : normalizePlan(store.plan)];
 
 const planLimit = (plan: StorePlan, details: Record<string, unknown>, message: string) =>
   new AppError(403, 'PLAN_LIMIT', message, { plan, ...details });
@@ -62,12 +64,12 @@ export function requirePlanFeature(feature: PlanFeature): RequestHandler {
   };
 }
 
-export function hasPlanFeature(store: { plan?: StorePlan }, feature: PlanFeature): boolean {
+export function hasPlanFeature(store: PlanSubject, feature: PlanFeature): boolean {
   return planOf(store).features[feature];
 }
 
 /** Throws 403 PLAN_LIMIT when the store's plan lacks `feature`. */
-export function assertPlanFeature(store: { plan?: StorePlan }, feature: PlanFeature): void {
+export function assertPlanFeature(store: PlanSubject, feature: PlanFeature): void {
   const p = planOf(store);
   if (!p.features[feature]) throw planLimit(p.id, { feature, requiredPlan: requiredPlanFor(feature) }, `Your ${p.name} plan does not include this feature. Upgrade to use it.`);
 }
@@ -76,7 +78,7 @@ export function assertPlanFeature(store: { plan?: StorePlan }, feature: PlanFeat
  * Publishing: live products (published + in review) must stay within the plan limit. After a downgrade
  * nothing is unpublished or deleted, but new publishes beyond the limit are refused.
  */
-export async function assertLiveProductLimit(store: { _id: Types.ObjectId; plan?: StorePlan }): Promise<void> {
+export async function assertLiveProductLimit(store: PlanSubject & { _id: Types.ObjectId }): Promise<void> {
   const p = planOf(store);
   if (p.limits.products === null) return;
   const live = await Product.countDocuments({ storeId: store._id, deletedAt: { $exists: false }, status: { $in: ['published', 'pending_review'] } });
@@ -86,7 +88,7 @@ export async function assertLiveProductLimit(store: { _id: Types.ObjectId; plan?
 }
 
 /** Store page builder: layout template and section count must be allowed by the plan (checked only when changed). */
-export function assertStoreDesign(store: { plan?: StorePlan; layoutTemplate?: StoreLayout; sections?: unknown[] }, input: { layoutTemplate?: StoreLayout; sections?: unknown[] }): void {
+export function assertStoreDesign(store: PlanSubject & { layoutTemplate?: StoreLayout; sections?: unknown[] }, input: { layoutTemplate?: StoreLayout; sections?: unknown[] }): void {
   const p = planOf(store);
   if (input.layoutTemplate && input.layoutTemplate !== store.layoutTemplate && !p.layouts.includes(input.layoutTemplate)) {
     throw planLimit(p.id, { feature: 'layoutTemplates', requiredPlan: requiredPlanFor('layoutTemplates') }, `The ${input.layoutTemplate} layout needs the Pro plan.`);
@@ -98,7 +100,7 @@ export function assertStoreDesign(store: { plan?: StorePlan; layoutTemplate?: St
 }
 
 /** Throws PLAN_LIMIT if adding `adding` products would exceed the plan's product limit (soft-deleted excluded). */
-export async function assertProductLimit(store: { _id: Types.ObjectId; plan?: StorePlan }, adding = 1): Promise<void> {
+export async function assertProductLimit(store: PlanSubject & { _id: Types.ObjectId }, adding = 1): Promise<void> {
   const p = planOf(store);
   if (p.limits.products === null) return;
   const used = await Product.countDocuments({ storeId: store._id, deletedAt: { $exists: false } });
@@ -108,7 +110,7 @@ export async function assertProductLimit(store: { _id: Types.ObjectId; plan?: St
 }
 
 /** Non-owner members (incl. pending invites) count toward the staff limit. */
-export async function assertStaffLimit(store: { _id: Types.ObjectId; plan?: StorePlan }): Promise<void> {
+export async function assertStaffLimit(store: PlanSubject & { _id: Types.ObjectId }): Promise<void> {
   const p = planOf(store);
   const used = await StoreMember.countDocuments({ storeId: store._id, role: { $ne: 'OWNER' } });
   if (used + 1 > p.limits.staff) {
@@ -116,7 +118,7 @@ export async function assertStaffLimit(store: { _id: Types.ObjectId; plan?: Stor
   }
 }
 
-export async function planSummary(store: { _id: Types.ObjectId; plan?: StorePlan }) {
+export async function planSummary(store: PlanSubject & { _id: Types.ObjectId }) {
   const p = planOf(store);
   const [products, staff, pending] = await Promise.all([
     Product.countDocuments({ storeId: store._id, deletedAt: { $exists: false } }),

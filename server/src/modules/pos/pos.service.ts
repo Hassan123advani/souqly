@@ -100,6 +100,10 @@ async function decrementWithClamp(storeId: Types.ObjectId, productId: Types.Obje
   return true;
 }
 
+const MAX_BACKDATE_MS = 7 * 24 * 3600_000;
+/** Device clocks drift from the server: tolerate 5 minutes around a shift window. */
+const SHIFT_SKEW_MS = 5 * 60_000;
+
 async function syncOne(req: Request, sale: PosSaleInput): Promise<PosSaleResult> {
   const store = req.store!;
   const storeId = store._id;
@@ -108,7 +112,15 @@ async function syncOne(req: Request, sale: PosSaleInput): Promise<PosSaleResult>
   const fail = (code: string, message: string): PosSaleResult => ({ clientId: sale.clientId, status: 'error', error: { code, message } });
 
   if (sale.createdAt.getTime() > Date.now() + 5 * 60_000) return fail('INVALID_DATE', 'Sale time is in the future');
-  if (sale.shiftId && !(await PosShift.exists({ _id: oid(sale.shiftId), storeId }))) return fail('SHIFT_NOT_FOUND', 'Shift not found');
+  if (sale.createdAt.getTime() < Date.now() - MAX_BACKDATE_MS) return fail('INVALID_DATE', 'Sale is older than 7 days and can no longer be synced');
+  if (sale.shiftId) {
+    // L7: the shift must be this cashier's own, and the sale must fall inside its open window.
+    const shift = await PosShift.findOne({ _id: oid(sale.shiftId), storeId, openedBy: oid(req.user!.id) }).select('openedAt closedAt').lean();
+    if (!shift) return fail('SHIFT_NOT_FOUND', 'Shift not found');
+    if (sale.createdAt.getTime() < shift.openedAt.getTime() - SHIFT_SKEW_MS || (shift.closedAt && sale.createdAt.getTime() > shift.closedAt.getTime() + SHIFT_SKEW_MS)) {
+      return fail('SHIFT_MISMATCH', 'Sale time is outside this shift');
+    }
+  }
   const variantIds = sale.items.map((i) => oid(i.variantId));
   const products = await Product.find({ storeId, 'variants._id': { $in: variantIds } }).select('title slug images categoryPath variants._id variants.sku variants.options variants.images').lean();
   const byVariant = new Map<string, { p: (typeof products)[number]; v: (typeof products)[number]['variants'][number] }>();

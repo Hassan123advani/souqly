@@ -11,15 +11,14 @@ import { Address } from '../account/address.model';
 import { audit } from '../audit/audit.service';
 import { getOrCreateCart } from '../cart/cart.service';
 import { buildQuote, type Quote } from '../cart/quote';
-import { FlashSale } from '../catalog/marketing.models';
 import { Order, type IAddressSnapshot, type OrderLean } from '../orders/order.model';
 import { invoiceNumberFor, newCheckoutNumber, orderSuffix, storeInfoMap, toOrderDTO } from '../orders/order.service';
 import { releaseAll, reserveAll, writeStockMovement, type StockLine } from '../orders/stock';
 import { prorate } from '../orders/pricing';
 import { Store } from '../stores/store.model';
 import { User } from '../users/user.model';
-import { releaseVoucherUse, takeVoucherUse } from '../vouchers/voucher.service';
-import { VoucherUsage } from '../vouchers/voucher.model';
+import { claimFlashUnits, releaseFlashUnits, type FlashClaim } from './flashClaim';
+import { claimUserVoucherUse, releaseUserVoucherUses, releaseVoucherUse, takeVoucherUse } from '../vouchers/voucher.service';
 import { Checkout, type CheckoutDoc } from './checkout.model';
 import { changeCoins } from '../loyalty/coins.service';
 import { isFlagOn } from '../loyalty/flags';
@@ -171,24 +170,32 @@ export async function placeCheckout(req: Request, input: CheckoutInput): Promise
   // 1) Voucher global usage (atomic against usageLimit).
   const usedVouchers: { id: Types.ObjectId; storeId: Types.ObjectId | null; discount: number }[] = [];
   let coinsSpent = 0;
+  let flashClaims: FlashClaim[] = [];
   const fail = async (status: number, code: string, message: string, details?: unknown): Promise<never> => {
     await Promise.all(usedVouchers.map((v) => releaseVoucherUse(v.id)));
+    await releaseFlashUnits(flashClaims).catch((err) => logger.error({ err }, 'Flash release failed'));
+    await releaseUserVoucherUses(checkout._id).catch((err) => logger.error({ err }, 'Voucher claim release failed'));
     if (coinsSpent > 0) await changeCoins({ userId, amount: coinsSpent, reason: 'redeem_refund', ref: `checkout:${checkout._id}:refund` }).catch((err) => logger.error({ err }, 'Coin refund failed'));
     // Free the idempotency key so the buyer can retry after reviewing the cart.
     await Checkout.deleteOne({ _id: checkout._id });
     throw new AppError(status, code, message, details);
   };
-  const voucherCandidates: { id: Types.ObjectId; storeId: Types.ObjectId | null; discount: number }[] = [];
+  const voucherCandidates: { id: Types.ObjectId; storeId: Types.ObjectId | null; discount: number; perUserLimit: number }[] = [];
   if (quote.pricing.platformVoucher?.valid && quote.vouchers.platform) {
-    voucherCandidates.push({ id: quote.vouchers.platform._id, storeId: null, discount: quote.pricing.platformVoucher.discount });
+    voucherCandidates.push({ id: quote.vouchers.platform._id, storeId: null, discount: quote.pricing.platformVoucher.discount, perUserLimit: quote.vouchers.platform.perUserLimit });
   }
   for (const s of quote.pricing.stores) {
     const v = quote.vouchers.store[s.storeId];
-    if (s.storeVoucher?.valid && v) voucherCandidates.push({ id: v._id, storeId: v.storeId, discount: s.storeVoucher.discount });
+    if (s.storeVoucher?.valid && v) voucherCandidates.push({ id: v._id, storeId: v.storeId, discount: s.storeVoucher.discount, perUserLimit: v.perUserLimit });
   }
   for (const v of voucherCandidates) {
-    if (await takeVoucherUse(v.id)) usedVouchers.push(v);
-    else await fail(409, 'VOUCHER_EXHAUSTED', 'A voucher in your cart has just run out. Please review your cart.');
+    if (!(await takeVoucherUse(v.id))) await fail(409, 'VOUCHER_EXHAUSTED', 'A voucher in your cart has just run out. Please review your cart.');
+    usedVouchers.push(v);
+    await Checkout.updateOne({ _id: checkout._id }, { $addToSet: { 'progress.vouchers': v.id } });
+    // Per-user limit: claimed now (not after the orders exist) so parallel checkouts cannot both redeem it.
+    if (!(await claimUserVoucherUse({ _id: v.id, perUserLimit: v.perUserLimit }, userId, checkout._id, v.storeId, v.discount))) {
+      await fail(409, 'VOUCHER_USED', 'You have already used this voucher.');
+    }
   }
 
   // 2) Stock: all lines or nothing.
@@ -200,11 +207,30 @@ export async function placeCheckout(req: Request, input: CheckoutInput): Promise
     });
   }
 
+  await Checkout.updateOne(
+    { _id: checkout._id },
+    { $set: { 'progress.stock': stockLines.map((l) => ({ productId: l.productId, variantId: l.variantId, storeId: l.storeId, qty: l.qty })) } },
+  );
+
+  // 2a) Flash-sale units: conditional claim so the quantity limit holds under parallel checkouts (code review H3).
+  const flashLines = quote.lines.filter((l) => l.flash).map((l) => ({ productId: l.product._id, variantId: l.variant._id, qty: l.item.qty }));
+  if (flashLines.length) {
+    const claimed = await claimFlashUnits(flashLines);
+    if (!claimed.ok) {
+      await releaseAll(stockLines);
+      await fail(409, 'FLASH_SOLD_OUT', 'A flash-sale item just sold out at the sale price. Please review your cart.');
+    } else {
+      flashClaims = claimed.claims;
+      await Checkout.updateOne({ _id: checkout._id }, { $set: { 'progress.flash': flashClaims } });
+    }
+  }
+
   // 2b) Coins (Phase 8): spent atomically; refunded if anything below fails.
   if (quote.pricing.coinsUsed > 0) {
     try {
       await changeCoins({ userId, amount: -quote.pricing.coinsUsed, reason: 'redeem', ref: `checkout:${checkout._id}` });
       coinsSpent = quote.pricing.coinsUsed;
+      await Checkout.updateOne({ _id: checkout._id }, { $set: { 'progress.coins': coinsSpent } });
     } catch {
       await releaseAll(stockLines);
       await fail(409, 'COINS_CHANGED', 'Your coin balance changed. Please review your order.');
@@ -287,10 +313,15 @@ export async function placeCheckout(req: Request, input: CheckoutInput): Promise
 
   checkout.orderIds = orders.map((o) => o._id);
   checkout.state = 'completed';
-  await checkout.save();
+  try {
+    await checkout.save();
+  } catch (err) {
+    // The orders exist, so this is a success: the recovery sweep marks the checkout completed later (code review M1).
+    logger.error({ err, checkout: checkout.number }, 'Could not mark checkout completed; recovery sweep will');
+  }
 
   // 4) Post-commit bookkeeping (best effort, never fails the checkout).
-  await postCheckout(req, checkout, orders, quote, cart, usedVouchers, stockLines);
+  await postCheckout(req, checkout, orders, quote, cart, stockLines);
   return { checkout: await checkoutDTO(checkout), created: true };
 }
 
@@ -300,7 +331,6 @@ async function postCheckout(
   orders: OrderLean[],
   quote: Quote,
   cart: Awaited<ReturnType<typeof getOrCreateCart>>,
-  usedVouchers: { id: Types.ObjectId; storeId: Types.ObjectId | null; discount: number }[],
   stockLines: StockLine[],
 ) {
   const userId = req.user!.id;
@@ -314,19 +344,9 @@ async function postCheckout(
     await fresh.save();
     void cart;
 
-    if (usedVouchers.length) {
-      await VoucherUsage.insertMany(
-        usedVouchers.map((v) => ({ voucherId: v.id, userId: oid(userId), checkoutId: checkout._id, storeId: v.storeId, discount: v.discount })),
-      );
-    }
+    // VoucherUsage rows were claimed at checkout start (claimUserVoucherUse).
 
-    // Flash sale sold counters.
-    for (const l of quote.lines.filter((x) => x.flash)) {
-      await FlashSale.updateOne(
-        { isActive: true, startsAt: { $lte: new Date() }, endsAt: { $gt: new Date() }, items: { $elemMatch: { productId: l.product._id } } },
-        { $inc: { 'items.$.sold': l.item.qty } },
-      );
-    }
+    // Platform flash sold counters were claimed at checkout start (claimFlashUnits).
 
     // Phase 10: store flash-deal sold counters + affiliate commissions (idempotent).
     await recordStoreDealSales(quote.lines.filter((x) => x.flash).map((l) => ({ storeId: l.store._id, productId: l.product._id, variantId: l.variant._id, qty: l.item.qty })));

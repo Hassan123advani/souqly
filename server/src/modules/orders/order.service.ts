@@ -1,3 +1,4 @@
+import { releaseVoucherUsesForCheckout } from '../vouchers/voucher.service';
 import { canTransition, formatMoney, type OrderDTO, type OrderStatus } from '@souqly/shared';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
@@ -122,7 +123,7 @@ export async function transitionOrder(
   orderId: Types.ObjectId,
   to: OrderStatus,
   actor: Actor,
-  opts: { note?: string; reason?: string; tracking?: { courier: string; trackingNumber: string }; req?: Request; storeId?: Types.ObjectId } = {},
+  opts: { note?: string; reason?: string; tracking?: { courier: string; trackingNumber: string }; req?: Request; storeId?: Types.ObjectId; silent?: boolean } = {},
 ): Promise<OrderLean> {
   const order = await Order.findOne({ _id: orderId, ...(opts.storeId ? { storeId: opts.storeId } : {}) }).lean<OrderLean>();
   if (!order) throw new AppError(404, 'NOT_FOUND', 'Order not found');
@@ -152,6 +153,9 @@ export async function transitionOrder(
     if (claimed.modifiedCount === 1) await restoreOrderStock(updated, actor.userId, 'cancel');
   }
   if (to === 'cancelled') await refundOrderCoins(updated); // idempotent (coins-refund:<orderId>)
+  if (to === 'cancelled' && updated.checkoutId && !(await Order.exists({ checkoutId: updated.checkoutId, status: { $ne: 'cancelled' } }))) {
+    await releaseVoucherUsesForCheckout(updated.checkoutId).catch((err) => logger.warn({ err, order: updated.number }, 'Voucher release after cancel failed'));
+  }
 
   await audit({
     action: `order.${to}`,
@@ -162,6 +166,12 @@ export async function transitionOrder(
     meta: { number: updated.number, storeId: String(updated.storeId), from, to },
     ...(opts.req ? { req: opts.req } : {}),
   });
+  if (opts.silent) {
+    // A revert (e.g. a rejected return) is not news: live views refresh, nobody is notified again (code review L3).
+    emitToUser(String(updated.buyerId), 'order:updated', { id: String(updated._id), number: updated.number, status: to });
+    emitToStore(String(updated.storeId), 'order:updated', { id: String(updated._id), number: updated.number, status: to });
+    return updated;
+  }
   void notifyStatus(updated, to, otp);
   void notifyOrderStatus(updated, to);
   if (to === 'delivered') {

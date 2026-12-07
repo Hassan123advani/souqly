@@ -92,6 +92,48 @@ export async function takeVoucherUse(voucherId: Types.ObjectId): Promise<boolean
   return res.modifiedCount === 1;
 }
 
+/**
+ * Code review H2: claims one per-user redemption atomically. The usage row is inserted first, then the
+ * user's rows are re-counted; if the limit is exceeded the row is removed again. Parallel checkouts can
+ * only over-reject (both see each other's row), never both pass. Released by `releaseUserVoucherUses`.
+ */
+export async function claimUserVoucherUse(
+  v: Pick<VoucherLean, '_id' | 'perUserLimit'>,
+  userId: string,
+  checkoutId: Types.ObjectId,
+  storeId: Types.ObjectId | null,
+  discount: number,
+): Promise<boolean> {
+  const uid = new Types.ObjectId(userId);
+  await VoucherUsage.updateOne({ voucherId: v._id, checkoutId }, { $setOnInsert: { userId: uid, storeId, discount } }, { upsert: true });
+  if (v.perUserLimit <= 0) return true;
+  const used = await VoucherUsage.countDocuments({ voucherId: v._id, userId: uid });
+  if (used <= v.perUserLimit) return true;
+  await VoucherUsage.deleteOne({ voucherId: v._id, checkoutId });
+  return false;
+}
+
+/** Frees every per-user claim a failed checkout made. */
+export async function releaseUserVoucherUses(checkoutId: Types.ObjectId): Promise<void> {
+  await VoucherUsage.deleteMany({ checkoutId });
+}
+
+/**
+ * Code review L7: when every order of a checkout is cancelled the voucher redemptions are given back
+ * (per-user claim and global usedCount). Idempotent: each usage row is deleted once and only then released.
+ */
+export async function releaseVoucherUsesForCheckout(checkoutId: Types.ObjectId): Promise<number> {
+  const rows = await VoucherUsage.find({ checkoutId }).select('_id voucherId').lean();
+  let released = 0;
+  for (const row of rows) {
+    if ((await VoucherUsage.deleteOne({ _id: row._id })).deletedCount === 1) {
+      await releaseVoucherUse(row.voucherId);
+      released++;
+    }
+  }
+  return released;
+}
+
 export async function releaseVoucherUse(voucherId: Types.ObjectId): Promise<void> {
   await Voucher.updateOne({ _id: voucherId, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } });
 }

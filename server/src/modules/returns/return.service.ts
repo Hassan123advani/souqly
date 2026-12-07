@@ -1,3 +1,4 @@
+import { clawbackOrderCoins } from '../loyalty/rewards.service';
 import { DEFAULT_RETURN_DAYS, type CreateReturnInput, type ReturnListQuery, type ReturnRequestDTO, type ReturnStatus } from '@souqly/shared';
 import type { Request } from 'express';
 import { Types } from 'mongoose';
@@ -47,6 +48,24 @@ async function toDTO(r: ReturnRequestLean, opts: { withBuyer?: boolean } = {}): 
 
 // ---------- buyer ----------
 
+/**
+ * Code review H1: cash to refund for a (partial) return = the share of what the buyer actually paid for
+ * the items, i.e. after promo, store, platform and coin discounts (coins are returned separately as coins).
+ * Shipping goes back only with a full return, together with the rounding remainder (= `order.total`).
+ */
+export function returnRefundAmount(
+  order: Pick<OrderLean, 'subtotal' | 'total' | 'discounts'>,
+  returnedValue: number,
+  fullReturn: boolean,
+): number {
+  if (fullReturn || returnedValue >= order.subtotal) return order.total;
+  const d = order.discounts;
+  const net = Math.max(0, order.subtotal - (d.promo ?? 0) - d.store - d.platform - (d.coins ?? 0));
+  if (order.subtotal <= 0) return 0;
+  return Math.min(order.total, Math.floor((net * Math.max(0, returnedValue)) / order.subtotal));
+}
+
+
 export async function createReturn(req: Request, number: string, input: CreateReturnInput): Promise<ReturnRequestDTO> {
   const userId = req.user!.id;
   const order = await Order.findOne({ number, buyerId: oid(userId) }).lean<OrderLean>();
@@ -78,7 +97,9 @@ export async function createReturn(req: Request, number: string, input: CreateRe
   }
 
   const photos = input.photos.map((ref) => openUploadRef(ref, userId, 'return'));
-  const amount = Math.min(order.total, lines.reduce((s, l) => s + l.line.price * l.qty, 0));
+  const returnedValue = lines.reduce((s, l) => s + Math.floor((l.line.lineTotal * l.qty) / l.line.qty), 0);
+  const fullReturn = order.items.every((it) => (wanted.get(String(it.variantId))?.qty ?? 0) >= it.qty);
+  const amount = returnRefundAmount(order, returnedValue, fullReturn);
   let ret;
   try {
     ret = await ReturnRequest.create({
@@ -198,7 +219,7 @@ export async function approveReturn(req: Request, id: string, note?: string) {
 
 export async function rejectReturn(req: Request, id: string, note: string) {
   const r = await move(req, id, ['requested'], 'rejected', note);
-  await transitionOrder(r.orderId, 'delivered', sellerActor(req), { storeId: req.store!._id, req, note: 'Return rejected' }).catch((err) => logger.warn({ err }, 'Order revert after return reject failed'));
+  await transitionOrder(r.orderId, 'delivered', sellerActor(req), { storeId: req.store!._id, req, note: 'Return rejected', silent: true }).catch((err) => logger.warn({ err }, 'Order revert after return reject failed'));
   void notify({ userId: r.buyerId, type: 'return.rejected', title: 'Return rejected', body: `Your return for order ${r.orderNumber} was rejected: ${note}`, link: `/account/returns/${String(r._id)}` });
   return toDTO(r, { withBuyer: true });
 }
@@ -219,10 +240,12 @@ export async function receiveReturn(req: Request, id: string, note?: string) {
 }
 
 /** Coins spent on the order go back proportionally to the returned item value (idempotent per order). */
-export async function refundReturnCoins(r: Pick<ReturnRequestLean, 'orderId' | 'items'>): Promise<void> {
-  const order = await Order.findById(r.orderId).select('buyerId coinsUsed discounts subtotal').lean();
+export async function refundReturnCoins(r: Pick<ReturnRequestLean, '_id' | 'orderId' | 'items'>): Promise<void> {
+  const order = await Order.findById(r.orderId).select('buyerId coinsUsed discounts subtotal total').lean();
   if (!order) return;
-  await refundOrderCoins(order, r.items.reduce((s, i) => s + i.price * i.qty, 0));
+  const value = r.items.reduce((s, i) => s + i.price * i.qty, 0);
+  await refundOrderCoins(order, value);
+  await clawbackOrderCoins(order, r._id, value); // coins earned on the delivered order go back too (M3)
 }
 
 /** Credits the buyer's wallet once (wallet ref `refund:<returnId>` is idempotent), then marks refunded. */

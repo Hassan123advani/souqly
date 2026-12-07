@@ -56,6 +56,16 @@ describe('plan limits', () => {
     expect((await s.agent.get(api('/seller/analytics?format=csv'))).body.error.code).toBe('PLAN_LIMIT');
     expect((await s.agent.get(api('/seller/analytics'))).status).toBe(200);
   });
+
+  it('M8: a store suspended for overdue billing loses paid features until it pays', async () => {
+    const s = await makeSeller('Plan Overdue');
+    await setPlan(s.store._id, 'pro');
+    expect((await s.agent.get(api('/seller/analytics?format=csv'))).status).toBe(200);
+    await Store.updateOne({ _id: s.store._id }, { $set: { billingStatus: 'suspended', billingSuspension: { reason: 'overdue', at: new Date() } } });
+    expect((await s.agent.get(api('/seller/analytics?format=csv'))).body.error.code).toBe('PLAN_LIMIT');
+    await Store.updateOne({ _id: s.store._id }, { $set: { billingStatus: 'active', billingSuspension: null } });
+    expect((await s.agent.get(api('/seller/analytics?format=csv'))).status).toBe(200);
+  });
 });
 
 describe('plan upgrade requests', () => {

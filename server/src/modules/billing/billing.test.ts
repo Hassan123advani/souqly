@@ -218,6 +218,10 @@ describe('paying invoices', () => {
     // Idempotency key replays return the first result.
     const key = `k-${Date.now()}-balance`;
     expect((await s.agent.post(api(`/seller/billing/invoices/${inv._id}/pay`)).send({ method: 'balance', idempotencyKey: key })).body.error.code).toBe('INVOICE_NOT_PAYABLE');
+    // L5: the same key on a different invoice is refused instead of replaying the old payment.
+    await BillingPayment.create({ storeId: s.store._id, invoiceId: inv._id, invoiceNumber: inv.number, method: 'balance', amount: 1, status: 'succeeded', submittedBy: s.store.ownerId, idempotencyKey: `${key}-x` });
+    const reused = await s.agent.post(api(`/seller/billing/invoices/${new Types.ObjectId()}/pay`)).send({ method: 'balance', idempotencyKey: `${key}-x` });
+    expect(reused.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
   });
 
   it('manual payments: duplicate references refused, reject → resubmit, partial approval keeps the invoice open', async () => {

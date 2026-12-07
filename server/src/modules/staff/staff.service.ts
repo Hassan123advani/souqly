@@ -1,3 +1,4 @@
+import { joinStoreRoom, leaveStoreRoom } from '../../socket';
 import { assertStaffLimit } from '../plans/plan.service';
 import { STORE_ROLE_PERMISSIONS } from '@souqly/shared';
 import type { ActivityEntry, CustomRoleDTO, StaffInviteInput, StaffMemberDTO, StaffUpdateInput, StoreInvitationDTO, StoreRole } from '@souqly/shared';
@@ -127,6 +128,7 @@ export async function updateStaff(req: Request, memberId: string, input: StaffUp
     member.status = input.status;
   }
   await member.save();
+  if (input.status) (member.status === 'active' ? joinStoreRoom : leaveStoreRoom)(String(member.userId), String(store._id));
   await audit({ action: 'store.staff_updated', targetType: 'StoreMember', targetId: member._id, meta: { before, after: { role: member.role, status: member.status } }, req });
   return (await listStaff(store._id)).find((m) => m.id === String(member._id))!;
 }
@@ -135,6 +137,7 @@ export async function removeStaff(req: Request, memberId: string): Promise<void>
   const store = req.store!;
   const member = await loadEditableMember(store._id, memberId);
   await StoreMember.deleteOne({ _id: member._id, storeId: store._id });
+  leaveStoreRoom(String(member.userId), String(store._id));
   await audit({ action: 'store.staff_removed', targetType: 'StoreMember', targetId: member._id, meta: { userId: String(member.userId), role: member.role }, req });
 }
 

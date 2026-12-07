@@ -10,7 +10,7 @@ import { WalletTransaction } from '../wallet/walletTransaction.model';
 import { checkIn, dayKey } from './coins.service';
 import { CoinTransaction, GiftCard } from './loyalty.models';
 import { coinsRedemption, coinsForOrderTotal } from './redemption';
-import { earnCoinsForOrder, rewardReferral } from './rewards.service';
+import { clawbackOrderCoins, earnCoinsForOrder, rewardReferral } from './rewards.service';
 import { deliver, placeOrder } from './socialTestFixtures';
 
 let seller: Awaited<ReturnType<typeof makeSeller>>;
@@ -81,6 +81,24 @@ describe('coins', () => {
     expect(await CoinTransaction.countDocuments({ ref: `order:${id}` })).toBe(1);
     const res = await b.agent.get(api('/coins'));
     expect(res.body.data).toMatchObject({ balance: earned, worth: earned * 10 });
+  });
+
+  it('M3: coins earned on an order are clawed back in proportion to a refund, once per return, never below zero', async () => {
+    const b = await makeBuyer();
+    const placed = await placeOrder(b, [{ productId: item.productId, variantId: item.variantId, qty: 1 }]);
+    const id = placed.orders[0]!.id;
+    await deliver(id);
+    const order = (await Order.findById(id).lean())!;
+    const earned = coinsForOrderTotal(order.total);
+    const uid = b.user._id;
+    const half = await clawbackOrderCoins(order, 'ret-1', Math.floor(order.subtotal / 2));
+    expect(half).toBe(Math.floor((earned * Math.floor(order.subtotal / 2)) / order.subtotal));
+    expect(await clawbackOrderCoins(order, 'ret-1', Math.floor(order.subtotal / 2))).toBe(0); // idempotent per return
+    // A second, full-value return can never take back more than was earned in total.
+    await clawbackOrderCoins(order, 'ret-2', order.subtotal);
+    expect((await User.findById(uid).lean())!.coins).toBe(0);
+    // Spent coins: nothing to take, no error, balance stays at zero.
+    expect(await clawbackOrderCoins(order, 'ret-3', order.subtotal)).toBe(0);
   });
 
   it('daily check-in: once per Karachi day, streak bonus on day 7', async () => {
