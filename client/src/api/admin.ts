@@ -294,7 +294,7 @@ export type AdminVoucher = {
 };
 export type AdminGiftCard = { id: string; code: string; amount: number; balance: number; expiresAt: string | null; status?: string; redeemedBy?: string | null; createdAt?: string };
 
-export type HeroSlide = { image: string; title: string; subtitle?: string; ctaText?: string; ctaLink?: string; theme?: string };
+export type HeroSlide = import('@souqly/shared').HeroSlide;
 export type HomeSectionType = 'trending' | 'new_arrivals' | 'top_rated' | 'best_sellers' | 'mall' | 'top_stores' | 'campaign';
 export type HomeSection = { type: HomeSectionType; title: string; enabled: boolean; config: Record<string, string | number | boolean | string[]> };
 export type HomeContent = { heroSlides: HeroSlide[]; sections: HomeSection[]; featured: { productIds: string[]; storeIds: string[]; categoryIds: string[] } };

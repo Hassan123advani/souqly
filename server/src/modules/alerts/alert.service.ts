@@ -6,8 +6,8 @@ import { getJobs } from '../../services/jobs';
 import { Product, type ProductLean } from '../catalog/product.model';
 import { notifySafe } from '../chat/notifyAdapter';
 import { ProductAlert, type ProductAlertLean } from './alert.model';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 const MAX_ALERTS = 200;
 
 /** Current price + sellable stock for a product or one of its variants. */

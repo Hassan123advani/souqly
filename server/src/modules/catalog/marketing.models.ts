@@ -6,7 +6,7 @@ import { Schema, Types, model } from 'mongoose';
 // ---------------------------------------------------------------------------------------------
 export interface IHomeContent {
   key: 'home';
-  heroSlides: { image: string; title: string; subtitle?: string; ctaText?: string; ctaLink?: string; theme?: string }[];
+  heroSlides: { image: string; title: string; subtitle?: string; ctaText?: string; ctaLink?: string; theme?: string; overlay?: boolean; i18n?: { ur?: { title?: string; subtitle?: string; ctaText?: string }; ar?: { title?: string; subtitle?: string; ctaText?: string } } }[];
   sections: { type: (typeof HOME_SECTION_TYPES)[number]; title: string; enabled: boolean; order: number; config: Record<string, unknown> }[];
   /** Admin-picked featured items (Phase 9). */
   featured?: { productIds: Types.ObjectId[]; storeIds: Types.ObjectId[]; categoryIds: Types.ObjectId[] };
@@ -16,7 +16,7 @@ export interface IHomeContent {
 const homeContentSchema = new Schema<IHomeContent>(
   {
     key: { type: String, required: true, unique: true, enum: ['home'] },
-    heroSlides: [{ image: String, title: String, subtitle: String, ctaText: String, ctaLink: String, theme: String, _id: false }],
+    heroSlides: [{ image: String, title: String, subtitle: String, ctaText: String, ctaLink: String, theme: String, overlay: Boolean, i18n: { type: Schema.Types.Mixed, default: undefined }, _id: false }],
     sections: [
       {
         type: { type: String, enum: HOME_SECTION_TYPES, required: true },

@@ -60,6 +60,13 @@ function storePhotos(storeSlug: string): Promise<string[]> {
   return photosByTitle(items.filter((_, i) => i % step === 0).slice(0, 3).map((p) => p.title));
 }
 
+/** Three text-free product illustrations of a category family (data: URIs) for stores that have no real photos. */
+export function designedShelf(categorySlug: string): string[] {
+  const top = SEED_CATEGORIES.find((c) => c.slug === categorySlug);
+  if (!top) return [];
+  return [0, 1, 2].map((variant) => `data:image/svg+xml;base64,${Buffer.from(productArt({ kind: top.art, palette: top.palette, label: '', variant }), 'utf8').toString('base64')}`);
+}
+
 /** Runs async tasks with limited concurrency. */
 async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>): Promise<void> {
   let i = 0;
@@ -151,9 +158,12 @@ async function seedStore(s: SeedStore, index: number, passwordHash: string, cats
     const rng = createRng(hashString(`store:${s.slug}`));
     const [logo, banner] = await Promise.all([
       putSvg(`seed/stores/${s.slug}-logo.svg`, storeLogo(s.name, s.themeColor)),
-      storePhotos(s.slug).then((photos) =>
-        putSvg(`seed/stores/${s.slug}-banner.svg`, photos.length >= 2 ? storeBannerPhoto(s.name, s.tagline, s.themeColor, photos) : storeBanner(s.name, s.tagline, s.themeColor, index)),
-      ),
+      storePhotos(s.slug).then((photos) => {
+        // Stores without real photos (toys, books) get a shelf of designed illustrations instead of a bare gradient.
+        const art = designedShelf(s.category);
+        const shelf = photos.length >= 2 ? photos : art;
+        return putSvg(`seed/stores/${s.slug}-banner.svg`, shelf.length >= 2 ? storeBannerPhoto(s.name, s.tagline, s.themeColor, shelf) : storeBanner(s.name, s.tagline, s.themeColor, index));
+      }),
     ]);
     store = await Store.create({
       ownerId: owner._id,
@@ -541,10 +551,10 @@ async function seedHome(): Promise<boolean> {
       const photos = await photosByTitle(h.photos);
       const svg =
         photos.length >= 2
-          ? heroPhotoArt({ title: h.title, subtitle: h.subtitle, eyebrow: h.eyebrow, from: h.colors[0], to: h.colors[1], photos, badge: 'badge' in h ? h.badge : undefined })
-          : heroArt(h.title, h.subtitle, h.colors[0], h.colors[1], h.motif);
+          ? heroPhotoArt({ title: h.title, subtitle: h.subtitle, eyebrow: h.eyebrow, from: h.colors[0], to: h.colors[1], photos, badge: 'badge' in h ? h.badge : undefined, textFree: true })
+          : heroArt(h.title, h.subtitle, h.colors[0], h.colors[1], h.motif, true);
       const img = await putSvg(`seed/home/hero-${h.key}.svg`, svg);
-      return { image: img.url, title: h.title, subtitle: h.subtitle, ctaText: h.ctaText, ctaLink: h.ctaLink, theme: h.theme };
+      return { image: img.url, title: h.title, subtitle: h.subtitle, ctaText: h.ctaText, ctaLink: h.ctaLink, theme: h.theme, overlay: true, i18n: h.i18n };
     }),
   );
   await HomeContent.create({
@@ -600,8 +610,8 @@ async function seedCampaignDocs(cats: Map<string, CategoryDoc>): Promise<number>
     const photos = await photosByTitle(c.photos);
     const svg =
       photos.length >= 2
-        ? heroPhotoArt({ title: c.name, subtitle: c.description, eyebrow: c.eyebrow, from: c.colors[0], to: c.colors[1], photos, badge: 'badge' in c ? c.badge : undefined })
-        : heroArt(c.name, c.description, c.colors[0], c.colors[1], c.motif);
+        ? heroPhotoArt({ title: c.name, subtitle: c.description, eyebrow: c.eyebrow, from: c.colors[0], to: c.colors[1], photos, badge: 'badge' in c ? c.badge : undefined, textFree: true })
+        : heroArt(c.name, c.description, c.colors[0], c.colors[1], c.motif, true);
     const banner = await putSvg(`seed/campaigns/${c.slug}.svg`, svg);
     await Campaign.create({
       slug: c.slug,

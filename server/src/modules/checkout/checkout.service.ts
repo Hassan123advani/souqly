@@ -26,8 +26,8 @@ import { getPaymentToggles } from '../settings/settings.service';
 import { notifyNewOrder, notifyOrderStatus } from '../notifications/orderNotifications';
 import { AFFILIATE_COOKIE, recordAffiliateCommission, resolveAffiliate } from '../affiliate/affiliate.service';
 import { recordStoreDealSales } from '../marketing/marketing.service';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 async function loadAddress(userId: string, addressId: string): Promise<IAddressSnapshot> {
   const a = await Address.findOne({ _id: oid(addressId), userId: oid(userId) }).lean();

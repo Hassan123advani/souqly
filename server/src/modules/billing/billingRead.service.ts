@@ -35,8 +35,8 @@ import { CommissionEntry, type CommissionEntryLean } from './commissionEntry.mod
 import { Invoice, amountDue, type InvoiceLean } from './invoice.model';
 import { Subscription, type SubscriptionLean } from './subscription.model';
 import { ensureSubscription } from './subscription.service';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
 type Page = { cursor?: string; limit: number };
 

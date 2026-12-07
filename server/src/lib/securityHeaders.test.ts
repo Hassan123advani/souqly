@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -25,10 +24,12 @@ describe('SPA security headers in vercel.json (security review M5)', () => {
     expect(csp).toContain('res.cloudinary.com');
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-(inline|eval)'/);
   });
-  it('the CSP hash matches the inline theme script in client/index.html', () => {
+  it('index.html has no inline script or inline event handler (the CSP would block them)', () => {
     const html = readFileSync(resolve(root, 'client/index.html'), 'utf8');
-    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
-    expect(inline.length).toBeGreaterThan(0);
-    for (const h of inline) expect(header('Content-Security-Policy')).toContain(h);
+    const tags = [...html.matchAll(/<script[^>]*>/g)].map((m) => m[0]);
+    expect(tags.length).toBeGreaterThan(0);
+    for (const tag of tags) expect(tag).toContain("src=");
+    expect(html).not.toMatch(/\son[a-z]+\s*=/i);
+    expect(header('Content-Security-Policy')).not.toContain('sha256-');
   });
 });

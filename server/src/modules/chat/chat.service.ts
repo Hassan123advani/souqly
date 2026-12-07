@@ -16,8 +16,8 @@ import { User } from '../users/user.model';
 import { convRoom } from './access';
 import { Conversation, Message, type ChatSide, type ConversationLean, type MessageLean } from './chat.models';
 import { notifySafe } from './notifyAdapter';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 const AUTO_REPLY_EVERY_MS = 12 * 60 * 60_000;
 const other = (side: ChatSide): ChatSide => (side === 'buyer' ? 'store' : 'buyer');
 

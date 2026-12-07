@@ -15,10 +15,10 @@ import { Order, type OrderLean } from '../orders/order.model';
 import { invoiceNumberFor, newCheckoutNumber } from '../orders/order.service';
 import { Store } from '../stores/store.model';
 import { PosShift, type PosShiftLean } from './posShift.model';
+import { oid } from '../../lib/oid';
 
 /** Offline POS (Phase 10). storeId ALWAYS comes from req.store; ids in bodies are checked against it. */
 
-const oid = (id: string | Types.ObjectId) => new Types.ObjectId(String(id));
 
 // ---------------- catalog / lookup ----------------
 type CompactRow = { productId: string; variantId: string; title: string; options: Record<string, string>; sku: string; barcode: string | null; price: number; stock: number; image: string | null; isActive: boolean; updatedAt: string };

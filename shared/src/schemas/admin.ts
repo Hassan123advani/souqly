@@ -173,10 +173,23 @@ export const adminVoucherSchema = z
   .refine((v) => v.type !== 'percent' || v.value <= 10_000, { message: 'Percent is in basis points (max 10000)', path: ['value'] });
 
 // ---- CMS ----
+const heroTextSchema = z.object({ title: z.string().max(120).optional(), subtitle: z.string().max(200).optional(), ctaText: z.string().max(40).optional() }).strict();
 export const adminHomeSchema = z
   .object({
     heroSlides: z
-      .array(z.object({ image: safeUrlSchema, title: z.string().max(120), subtitle: z.string().max(200).optional(), ctaText: z.string().max(40).optional(), ctaLink: safeUrlSchema.optional(), theme: z.string().max(20).optional() }))
+      .array(z.object({
+          image: safeUrlSchema,
+          title: z.string().max(120),
+          subtitle: z.string().max(200).optional(),
+          ctaText: z.string().max(40).optional(),
+          ctaLink: safeUrlSchema.optional(),
+          theme: z.string().max(20).optional(),
+          overlay: z.boolean().optional(),
+          i18n: z
+            .object({ ur: heroTextSchema.optional(), ar: heroTextSchema.optional() })
+            .strict()
+            .optional(),
+        }))
       .max(12),
     sections: z
       .array(

@@ -29,6 +29,16 @@ function move<T>(xs: T[], i: number, d: -1 | 1): T[] {
   return n;
 }
 
+function cleanI18n(i18n: HeroSlide['i18n']): Pick<HeroSlide, 'i18n'> {
+  const out: NonNullable<HeroSlide['i18n']> = {};
+  for (const lng of ['ur', 'ar'] as const) {
+    const v = i18n?.[lng];
+    const text = { ...(v?.title?.trim() ? { title: v.title.trim() } : {}), ...(v?.subtitle?.trim() ? { subtitle: v.subtitle.trim() } : {}), ...(v?.ctaText?.trim() ? { ctaText: v.ctaText.trim() } : {}) };
+    if (Object.keys(text).length) out[lng] = text;
+  }
+  return Object.keys(out).length ? { i18n: out } : {};
+}
+
 export default function HomeCmsPage() {
   const { t } = useTranslation();
   const q = useAdminGet<HomeContent>('cms/home');
@@ -59,7 +69,7 @@ export default function HomeCmsPage() {
     if (!draft) return;
     const clean = (v?: string) => (v?.trim() ? v.trim() : undefined);
     const body = {
-      heroSlides: draft.heroSlides.map((s) => ({ image: s.image, title: s.title, subtitle: clean(s.subtitle), ctaText: clean(s.ctaText), ctaLink: clean(s.ctaLink), theme: clean(s.theme) })),
+      heroSlides: draft.heroSlides.map((s) => ({ image: s.image, title: s.title, subtitle: clean(s.subtitle), ctaText: clean(s.ctaText), ctaLink: clean(s.ctaLink), theme: clean(s.theme), ...(s.overlay ? { overlay: true } : {}), ...cleanI18n(s.i18n) })),
       sections: draft.sections.map((s) => ({ type: s.type, title: s.title, enabled: s.enabled, config: s.config ?? {} })),
       featured: draft.featured,
     };
@@ -155,6 +165,28 @@ export default function HomeCmsPage() {
                     <FormField label={t('admin.cms.ctaLink')}>
                       <Input dir="ltr" value={s.ctaLink ?? ''} placeholder="/campaign/…" onChange={(e) => setSlide(i, { ctaLink: e.target.value })} />
                     </FormField>
+                    <div className="sm:col-span-2">
+                      <Switch checked={!!s.overlay} onCheckedChange={(overlay) => setSlide(i, { overlay })} label={t('admin.cms.overlay')} />
+                      <p className="mt-1 text-xs text-fg-muted">{t('admin.cms.overlayHint')}</p>
+                    </div>
+                    {s.overlay &&
+                      (['ur', 'ar'] as const).map((lng) => (
+                        <fieldset key={lng} className="grid gap-2 rounded-md border border-border p-3 sm:col-span-2 sm:grid-cols-3" dir="rtl">
+                          <legend className="px-1 text-xs font-semibold text-fg-muted" dir="ltr">
+                            {t(`admin.cms.lang_${lng}`)}
+                          </legend>
+                          {(['title', 'subtitle', 'ctaText'] as const).map((f) => (
+                            <Input
+                              key={f}
+                              aria-label={`${t(`admin.cms.lang_${lng}`)} – ${t(f === 'title' ? 'admin.cms.slideTitle' : f === 'subtitle' ? 'admin.cms.subtitle' : 'admin.cms.ctaText')}`}
+                              placeholder={t(f === 'title' ? 'admin.cms.slideTitle' : f === 'subtitle' ? 'admin.cms.subtitle' : 'admin.cms.ctaText')}
+                              value={s.i18n?.[lng]?.[f] ?? ''}
+                              maxLength={f === 'subtitle' ? 200 : f === 'title' ? 120 : 40}
+                              onChange={(e) => setSlide(i, { i18n: { ...s.i18n, [lng]: { ...s.i18n?.[lng], [f]: e.target.value } } })}
+                            />
+                          ))}
+                        </fieldset>
+                      ))}
                     <FormField label={t('admin.cms.theme')}>
                       <div className="flex gap-2">
                         {THEMES.map((th) => (

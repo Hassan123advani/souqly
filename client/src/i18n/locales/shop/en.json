@@ -8,6 +8,8 @@
     "increase": "Increase quantity",
     "remove": "Remove",
     "saveForLater": "Save for later",
+    "removedToast": "Removed from your cart",
+    "undo": "Undo",
     "savedToast": "Saved for later",
     "savedTitle": "Saved for later ({{count}})",
     "moveToCart": "Move to cart",

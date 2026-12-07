@@ -8,6 +8,8 @@
     "increase": "تعداد بڑھائیں",
     "remove": "ہٹائیں",
     "saveForLater": "بعد کے لیے محفوظ کریں",
+    "removedToast": "کارٹ سے ہٹا دیا گیا",
+    "undo": "واپس کریں",
     "savedToast": "بعد کے لیے محفوظ ہو گیا",
     "savedTitle": "بعد کے لیے محفوظ ({{count}})",
     "moveToCart": "کارٹ میں ڈالیں",

@@ -16,10 +16,10 @@ import { addToInvoice, afterSettlement } from './billing.service';
 import { BillingPayment, type BillingPaymentLean } from './billingPayment.model';
 import { Invoice, amountDue, type InvoiceLean } from './invoice.model';
 import { ensureSubscription, lockStoreFinance } from './subscription.service';
+import { oid } from '../../lib/oid';
 
 /** Paying billing invoices: balance, manual transfer (admin-verified), gateway (webhook-verified). D-084. */
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
 const PAYABLE = ['open', 'overdue'];
 

@@ -1,10 +1,10 @@
 import { env } from '../../config/env';
+import { escapeHtml } from '../../lib/sanitize';
 import type { EmailMessage } from './index';
 
 type Rendered = Omit<EmailMessage, 'to'>;
 
-const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
+const esc = escapeHtml;
 
 /** Shared branded layout: Souqly teal header, parchment background, saffron CTA. */
 export function layout(opts: { title: string; bodyHtml: string; cta?: { label: string; url: string }; footerNote?: string }): string {

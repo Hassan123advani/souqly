@@ -3,6 +3,10 @@ import type { HomeSectionType } from '@souqly/shared';
 export const HERO_SLIDES = [
   {
     key: 'every-shop',
+    i18n: {
+      ur: { title: 'ہر دکان، ایک سوق', subtitle: 'ہزاروں قابلِ اعتماد دکاندار پورے پاکستان سے — ایک کارٹ، ایک چیک آؤٹ۔', ctaText: 'خریداری شروع کریں' },
+      ar: { title: 'كل المتاجر، سوق واحد', subtitle: 'آلاف البائعين الموثوقين في أنحاء باكستان — سلة واحدة ودفع واحد.', ctaText: 'ابدأ التسوق' },
+    },
     title: 'Every shop, one souq',
     subtitle: 'Thousands of trusted sellers across Pakistan — one cart, one checkout.',
     ctaText: 'Start exploring',
@@ -15,6 +19,10 @@ export const HERO_SLIDES = [
   },
   {
     key: 'eid-festival',
+    i18n: {
+      ur: { title: 'عید فیسٹیول', subtitle: 'تہواری ملبوسات، تحائف اور مٹھائیوں پر 50٪ تک رعایت۔', ctaText: 'عید ڈیلز دیکھیں' },
+      ar: { title: 'مهرجان العيد', subtitle: 'خصم يصل إلى 50٪ على ملابس المناسبات والهدايا والحلويات لكل العائلة.', ctaText: 'تسوق عروض العيد' },
+    },
     title: 'Eid Festival',
     subtitle: 'Up to 50% off festive wear, gifts and sweets for the whole family.',
     ctaText: 'Shop Eid deals',
@@ -28,6 +36,10 @@ export const HERO_SLIDES = [
   },
   {
     key: 'souqly-mall',
+    i18n: {
+      ur: { title: 'سوقلی مال — تصدیق شدہ برانڈز', subtitle: 'تصدیق شدہ دکانوں سے 100٪ اصلی مصنوعات، آسان واپسی کے ساتھ۔', ctaText: 'مال دیکھیں' },
+      ar: { title: 'سوقلي مول — علامات موثقة', subtitle: 'منتجات أصلية 100٪ من متاجر موثقة مع إرجاع سهل.', ctaText: 'زر المول' },
+    },
     title: 'Souqly Mall — verified brands',
     subtitle: '100% authentic products from verified stores, with easy returns.',
     ctaText: 'Visit the Mall',
@@ -40,6 +52,10 @@ export const HERO_SLIDES = [
   },
   {
     key: 'sell-on-souqly',
+    i18n: {
+      ur: { title: 'سوقلی پر بیچیں', subtitle: 'چند منٹ میں اپنی دکان کھولیں اور ہر شہر کے خریداروں تک پہنچیں۔', ctaText: 'بیچنے والا بنیں' },
+      ar: { title: 'بع على سوقلي', subtitle: 'افتح متجرك في دقائق ووصل إلى المشترين في كل مدينة.', ctaText: 'كن بائعاً' },
+    },
     title: 'Sell on Souqly',
     subtitle: 'Open your own store in minutes and reach buyers in every city.',
     ctaText: 'Become a seller',

@@ -174,7 +174,19 @@ export type StorePublic = StoreCard & {
   featuredProductIds?: string[];
 };
 
-export type HeroSlide = { image: string; title: string; subtitle?: string; ctaText?: string; ctaLink?: string; theme?: string };
+/** Per-language copy for a hero slide whose artwork has no baked-in text (`overlay: true`). */
+export type HeroSlideText = { title?: string; subtitle?: string; ctaText?: string };
+export type HeroSlide = {
+  image: string;
+  title: string;
+  subtitle?: string;
+  ctaText?: string;
+  ctaLink?: string;
+  theme?: string;
+  /** The image is text-free art: the headline and subtitle are drawn by the page in the visitor's language. */
+  overlay?: boolean;
+  i18n?: { ur?: HeroSlideText; ar?: HeroSlideText };
+};
 
 export type HomeSection =
   | { type: Exclude<HomeSectionType, 'top_stores' | 'campaign'>; title: string; items: ProductCard[] }

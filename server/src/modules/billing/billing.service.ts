@@ -35,10 +35,10 @@ import { Invoice, amountDue, type IInvoiceLine, type InvoiceLean } from './invoi
 import { addDays, addMonths, unusedCredit } from './period';
 import { Subscription, type SubscriptionLean } from './subscription.model';
 import { ensureSubscription, lockStoreFinance } from './subscription.service';
+import { oid } from '../../lib/oid';
 
 /** Subscriptions, invoices and billing enforcement (docs/api-billing.md §3-4, D-081..D-086). */
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
 
 // ---------------- settings ----------------

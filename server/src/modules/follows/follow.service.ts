@@ -5,8 +5,8 @@ import { cursorFilter, cursorSort, paginate } from '../../lib/pagination';
 import { Product } from '../catalog/product.model';
 import { Store } from '../stores/store.model';
 import { Follow, type FollowLean } from './follow.model';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 export async function isFollowing(userId: string | Types.ObjectId, storeId: string | Types.ObjectId): Promise<boolean> {
   return !!(await Follow.exists({ userId: oid(userId), storeId: oid(storeId) }));

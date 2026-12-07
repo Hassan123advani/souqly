@@ -5,8 +5,8 @@ import { logger } from '../../lib/logger';
 import { cursorFilter, cursorSort, paginate } from '../../lib/pagination';
 import { User } from '../users/user.model';
 import { CheckIn, CoinTransaction, type CoinTransactionLean } from './loyalty.models';
+import { oid } from '../../lib/oid';
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 export type CoinChange = { userId: string | Types.ObjectId; amount: number; reason: string; ref: string; demo?: boolean };
 

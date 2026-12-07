@@ -6,6 +6,7 @@ import { cursorFilter, cursorSort, paginate } from '../../lib/pagination';
 import { audit } from '../audit/audit.service';
 import { User } from '../users/user.model';
 import { WalletTransaction, type WalletTransactionLean } from './walletTransaction.model';
+import { oid } from '../../lib/oid';
 
 export type WalletEntryInput = {
   userId: string | Types.ObjectId;
@@ -19,7 +20,6 @@ export type WalletEntryInput = {
 };
 export type WalletResult = { applied: boolean; balance: number; transactionId: string };
 
-const oid = (s: string | Types.ObjectId) => new Types.ObjectId(String(s));
 
 /**
  * Ledger-first, idempotent balance change:

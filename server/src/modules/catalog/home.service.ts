@@ -91,6 +91,8 @@ export async function getHome(): Promise<HomePayload> {
         ...(h.ctaText ? { ctaText: h.ctaText } : {}),
         ...(h.ctaLink ? { ctaLink: h.ctaLink } : {}),
         ...(h.theme ? { theme: h.theme } : {}),
+        ...(h.overlay ? { overlay: true } : {}),
+        ...(h.i18n && Object.keys(h.i18n).length ? { i18n: h.i18n } : {}),
       })),
       categories,
       flashSale: flash ? { id: flash.id, title: flash.title, endsAt: flash.endsAt, items: flash.items } : null,
