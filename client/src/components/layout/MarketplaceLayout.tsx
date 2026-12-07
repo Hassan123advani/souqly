@@ -5,6 +5,7 @@ import { PageSpinner } from '@/components/ui';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { BottomNav } from './BottomNav';
+import { AssistantWidget } from '@/components/assistant/AssistantWidget';
 import { AnnouncementBar, BackToTop, OfflineNotice, SecurityBanner } from './Banners';
 
 export function MarketplaceLayout() {
@@ -29,6 +30,7 @@ export function MarketplaceLayout() {
       <Footer />
       <BottomNav />
       <BackToTop />
+      <AssistantWidget scope="buyer" />
     </div>
   );
 }

@@ -55,6 +55,7 @@ import { adminPlanRouter, sellerPlanRouter } from './modules/plans/plan.routes';
 import { publicReceiptRouter, sellerPosRouter } from './modules/pos/pos.routes';
 import { UPLOADS_DIR } from './services/storage';
 // Billing: subscriptions, 15% commission, invoices (docs/api-billing.md)
+import { assistantRouter } from './modules/assistant/assistant.routes';
 import { adminBillingRouter } from './modules/billing/adminBilling.routes';
 import { publicPlansRouter, sellerBillingRouter, webhookRouter } from './modules/billing/billing.routes';
 
@@ -143,6 +144,7 @@ export function createApp() {
   api.use(maintenanceGate);
 
   api.use('/', configRouter); // /health, /config/public
+  api.use('/', assistantRouter); // /assistant/*, /seller/assistant/chat, /admin/assistant/* (Souqly Assistant)
   api.use('/auth', authRouter);
   api.use('/account', accountRouter);
   api.use('/cart', cartRouter);

@@ -59,7 +59,7 @@ export function AuthLayout() {
         <div className="souq-pattern absolute inset-0 opacity-70 [mask-image:linear-gradient(180deg,#000,transparent_75%)]" />
         <div className="relative flex flex-1 flex-col justify-between p-10 xl:p-14">
           <Link to="/" aria-label={t('nav.home')} className="w-fit">
-            <Logo markClassName="size-11" />
+            <Logo className="h-14" />
           </Link>
           <div className="max-w-lg">
             <p className="text-4xl font-extrabold leading-[1.1] tracking-tight text-ink-950 xl:text-5xl">
@@ -90,7 +90,7 @@ export function AuthLayout() {
       <div className="flex min-h-dvh flex-col">
         <div className="flex items-center justify-between px-4 py-3 sm:px-8">
           <Link to="/" aria-label={t('nav.home')} className="lg:invisible">
-            <Logo markClassName="size-9" />
+            <Logo className="h-11" />
           </Link>
           <div className="flex items-center gap-0.5">
             <LanguageSwitcher compact />

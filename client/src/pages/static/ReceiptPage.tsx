@@ -19,7 +19,7 @@ export default function ReceiptPage() {
       <style>{'@media print { .no-print { display: none !important; } body { background: #fff; } }'}</style>
       <div className="mx-auto grid max-w-md gap-4">
         <div className="no-print flex items-center justify-between">
-          <Logo />
+          <Logo className="h-12" />
           {q.data && (
             <Button size="sm" variant="outline" leftIcon={<Printer className="size-4" />} onClick={() => window.print()}>
               {t('growth.pos.receipt.print')}

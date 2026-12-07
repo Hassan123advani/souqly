@@ -56,7 +56,7 @@ export function Footer() {
     <footer className="mt-16 hidden border-t border-border bg-surface md:block">
       <div className="mx-auto grid w-full max-w-[1320px] gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.4fr_2fr] lg:px-8">
         <div className="max-w-sm">
-          <Logo markClassName="size-10" />
+          <Logo className="h-14" />
           <p className="mt-4 text-sm leading-relaxed text-fg-muted">{t('footer.blurb')}</p>
           <div className="mt-5 flex items-start gap-3 rounded-lg border border-dashed border-border-strong bg-bg p-3.5 text-sm">
             <Smartphone className="mt-0.5 size-5 shrink-0 text-primary-700" />

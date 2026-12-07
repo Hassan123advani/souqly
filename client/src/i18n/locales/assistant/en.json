@@ -1,0 +1,92 @@
+{
+  "assistant": {
+    "button": "Ask Souqly",
+    "open": "Open Souqly Assistant",
+    "title": {
+      "buyer": "Souqly Assistant",
+      "seller": "Seller Assistant",
+      "admin": "Admin Assistant"
+    },
+    "welcome": {
+      "buyer": "Assalam-o-Alaikum! I can find products in your budget, track your orders and explain delivery, returns and payments. Ask in English, Urdu or Roman Urdu.",
+      "seller": "Hi! I know your store's live numbers. Ask what needs attention today, what is running low, or how to do anything in the Seller Center.",
+      "admin": "Hi! Ask what is waiting for review, today's numbers, or where to find something in the admin panel."
+    },
+    "tryAsking": "Try asking",
+    "suggest": {
+      "buyer": {
+        "findGift": "Find a gift under Rs 3,000",
+        "trackOrder": "Where is my order?",
+        "returns": "How do returns work?",
+        "cod": "Is cash on delivery available?",
+        "cancelOrder": "Cancel my order"
+      },
+      "seller": {
+        "today": "What needs my attention today?",
+        "lowStock": "Which products are running low?",
+        "ordersToShip": "Show orders waiting to ship",
+        "addProduct": "How do I add a product?",
+        "confirmAll": "Confirm all new orders",
+        "packAll": "Mark confirmed orders as packed"
+      },
+      "admin": {
+        "pending": "What is waiting for review?",
+        "today": "How did we do in the last 24 hours?",
+        "findStore": "Find a store by name",
+        "teach": "How do I teach the assistant new answers?"
+      }
+    },
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "helpful": "Helpful",
+    "notHelpful": "Not helpful",
+    "thanks": "Thanks for the feedback!",
+    "newChat": "New chat",
+    "disclaimer": "Answers can be wrong. Nothing changes until you tap Confirm.",
+    "unavailable": "The assistant is resting right now. Please try again later, or visit /help.",
+    "admin": {
+      "nav": "AI Assistant",
+      "title": "Teach the assistant",
+      "intro": "Answers you add here are used immediately in every chat. Questions the assistant could not answer appear below so you can teach it.",
+      "stats": {
+        "exchanges": "Chats (7 days)",
+        "helpful": "Helpful",
+        "notHelpful": "Not helpful",
+        "gaps": "Unanswered",
+        "knowledge": "Answers"
+      },
+      "gaps": "Unanswered questions",
+      "gapsEmpty": "No unanswered questions. The assistant is doing well!",
+      "asked": "Asked {{count}}×",
+      "answerThis": "Answer this",
+      "dismiss": "Dismiss",
+      "knowledge": "Answers the assistant knows",
+      "knowledgeEmpty": "No answers yet. Add your policies, delivery times and fees so the assistant can explain them.",
+      "add": "Add answer",
+      "edit": "Edit answer",
+      "question": "Question",
+      "answer": "Answer",
+      "audience": "Who sees it",
+      "audiences": {
+        "all": "Everyone",
+        "buyer": "Buyers",
+        "seller": "Sellers",
+        "admin": "Admins"
+      },
+      "active": "Active",
+      "hits": "Used {{count}}×",
+      "saved": "Saved",
+      "deleted": "Deleted",
+      "confirmDelete": "Delete this answer?"
+    },
+    "smartMode": "Smart mode",
+    "action": {
+      "confirm": "Confirm",
+      "notNow": "Not now",
+      "done": "Done",
+      "dismissed": "Skipped",
+      "retry": "Try again"
+    }
+  }
+}
