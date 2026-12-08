@@ -21,7 +21,7 @@ import { useLowStockCount, useSellerStore } from '@/api/seller';
 import { useChatUnread } from '@/api/chat';
 import { SellerSidebarFooter } from '@/components/seller/StoreSwitcher';
 import { DashboardShell, type DashNavItem } from './DashboardShell';
-import { AssistantWidget } from '@/components/assistant/AssistantWidget';
+import { LazyAssistantWidget as AssistantWidget } from '@/components/assistant/LazyAssistantWidget';
 
 export default function SellerLayout() {
   const { t } = useTranslation();

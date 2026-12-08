@@ -6,7 +6,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { TopBar } from './TopBar';
 import { BottomNav } from './BottomNav';
-import { AssistantWidget } from '@/components/assistant/AssistantWidget';
+import { LazyAssistantWidget as AssistantWidget } from '@/components/assistant/LazyAssistantWidget';
 import { AnnouncementBar, BackToTop, OfflineNotice, SecurityBanner } from './Banners';
 
 export function MarketplaceLayout() {

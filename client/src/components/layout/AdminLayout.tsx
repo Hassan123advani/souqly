@@ -36,7 +36,7 @@ import {
   Zap,
   Sparkles,
 } from 'lucide-react';
-import { AssistantWidget } from '@/components/assistant/AssistantWidget';
+import { LazyAssistantWidget as AssistantWidget } from '@/components/assistant/LazyAssistantWidget';
 import { PERMISSIONS, type Permission } from '@souqly/shared';
 import { useAdminGet, type AdminDashboard } from '@/api/admin';
 import type { AdminBillingOverview } from '@/api/billing';

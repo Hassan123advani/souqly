@@ -33,7 +33,7 @@ export default defineConfig({
         // Only the shell is precached. Precaching every lazy route chunk (~5 MB) made the first visit
         // download the whole app in the background and compete with the page the user is looking at.
         // Route chunks are hashed and immutable, so they are cached on first use instead.
-        globPatterns: ['**/*.{html,css,svg,png,webp,woff2}', 'assets/{index,react,query,i18n,radix}-*.js'],
+        globPatterns: ['**/*.{html,css,svg,png,webp,woff2}', 'assets/{index,react,query,i18n,radix,zod,socket,ui}-*.js'],
         globIgnores: ['**/leaflet-*.css'],
         // Web push + notification click handlers (plain script in public/).
         importScripts: ['/push-sw.js'],
@@ -81,6 +81,10 @@ export default defineConfig({
           react: ['react', 'react-dom', 'react-router-dom'],
           query: ['@tanstack/react-query', 'axios', 'zustand'],
           i18n: ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+          // Large libraries the shell always needs: their own chunks so app deploys don't bust them.
+          zod: ['zod'],
+          socket: ['socket.io-client'],
+          ui: ['sonner', 'tailwind-merge', 'clsx', 'react-helmet-async'],
           radix: [
             '@radix-ui/react-dialog',
             '@radix-ui/react-dropdown-menu',
