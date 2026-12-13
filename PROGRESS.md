@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-12-13_
 
 ## How to run
 ```bash
@@ -12,18 +12,18 @@ Admin: souqly@gmail.com / souqly123 (from server/.env)
 ## Phases
 | # | Phase | Status |
 |---|---|---|
-| 1 | Agents, architecture, design system, skeleton, dev fallbacks | in progress |
-| 2 | Auth & accounts, buyer/seller switch, admin seed + password change | todo |
-| 3 | Catalog + uploads + seed data | todo |
-| 4 | Marketplace front (home, category, search, product, store) | todo |
-| 5 | Seller onboarding + Seller Center core | todo |
-| 6 | Cart, checkout, order split, orders, invoices | todo |
-| 7 | Tracking, notifications, Rider PWA, live map, OTP, returns | todo |
-| 8 | Reviews, Q&A, follow, wishlist, chat, wallet, coins, referrals | todo |
-| 9 | Super Admin panel | todo |
-| 10 | Seller growth: marketing, finance, analytics, POS, bulk upload | todo |
-| 11 | i18n + RTL, SEO, PWA, performance, accessibility | todo |
-| 12 | Security review, full tests, polish, docs, final report | todo |
+| 1 | Agents, architecture, design system, skeleton, dev fallbacks | done |
+| 2 | Auth & accounts, buyer/seller switch, admin seed + password change | done |
+| 3 | Catalog + uploads + seed data | done |
+| 4 | Marketplace front (home, category, search, product, store) | done |
+| 5 | Seller onboarding + Seller Center core | done |
+| 6 | Cart, checkout, order split, orders, invoices | done |
+| 7 | Tracking, notifications, Rider PWA, live map, OTP, returns | done |
+| 8 | Reviews, Q&A, follow, wishlist, chat, wallet, coins, referrals | done |
+| 9 | Super Admin panel | done |
+| 10 | Seller growth: marketing, finance, analytics, POS, bulk upload | done |
+| 11 | i18n + RTL, SEO, PWA, performance, accessibility | done |
+| 12 | Security review, full tests, polish, docs, final report | done (open low-severity items listed below) |
 
 ## Done
 - Agents created in `.claude/agents/` (architect, ui-designer, frontend-dev, backend-dev, qa-tester, security-reviewer, code-reviewer).
@@ -77,9 +77,11 @@ Admin: souqly@gmail.com / souqly123 (from server/.env)
 - Phase 8 BACKEND (reviews, Q&A, follow, wishlist, chat, wallet, coins, referrals, gift cards) — contract in docs/api-social.md.
 
 ## Next
-1. Commit each when green; Phase 7+8 FRONTEND (rider PWA /rider, tracking map, returns UI, notification center, reviews/Q&A, wishlist, chat, wallet/coins/referrals).
-2. code-reviewer + qa-tester pass on Phases 1–8.
-3. Phase 9 admin, 10 seller growth, 11 i18n/SEO/PWA/perf, 12 final.
+All 12 phases are built and reviewed. What is left:
+1. Open review items (low severity) are tracked under "STILL OPEN" and the later 2026-12-03 note above; billing L4 and L8 are left on purpose, and the referral reward is not reversed on refund (owner decision).
+2. Enable billing on the owner's Google AI Studio project so the Souqly Assistant can use Gemini (until then it uses the built-in engine, D-095).
+3. Replace the remaining SVG-art store banners (toys, books) with real photos.
+4. Work goes through feature branches and pull requests into `main` (see CONTRIBUTING.md).
 
 ## Dev notes
 - Port 5173 is used by an unrelated project on this machine (digital-khata) — never kill it; Vite picks another port.
