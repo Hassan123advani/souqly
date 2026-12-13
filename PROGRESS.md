@@ -77,9 +77,11 @@ Admin: souqly@gmail.com / souqly123 (from server/.env)
 - Phase 8 BACKEND (reviews, Q&A, follow, wishlist, chat, wallet, coins, referrals, gift cards) — contract in docs/api-social.md.
 
 ## Next
-1. Commit each when green; Phase 7+8 FRONTEND (rider PWA /rider, tracking map, returns UI, notification center, reviews/Q&A, wishlist, chat, wallet/coins/referrals).
-2. code-reviewer + qa-tester pass on Phases 1–8.
-3. Phase 9 admin, 10 seller growth, 11 i18n/SEO/PWA/perf, 12 final.
+All 12 phases are built and reviewed. What is left:
+1. Open review items (low severity) are tracked under "STILL OPEN" and the later 2026-12-03 note above; billing L4 and L8 are left on purpose, and the referral reward is not reversed on refund (owner decision).
+2. Enable billing on the owner's Google AI Studio project so the Souqly Assistant can use Gemini (until then it uses the built-in engine, D-095).
+3. Replace the remaining SVG-art store banners (toys, books) with real photos.
+4. Work goes through feature branches and pull requests into `main` (see CONTRIBUTING.md).
 
 ## Dev notes
 - Port 5173 is used by an unrelated project on this machine (digital-khata) — never kill it; Vite picks another port.
