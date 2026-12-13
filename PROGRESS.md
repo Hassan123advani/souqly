@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-12-13_
 
 ## How to run
 ```bash
@@ -12,18 +12,18 @@ Admin: souqly@gmail.com / souqly123 (from server/.env)
 ## Phases
 | # | Phase | Status |
 |---|---|---|
-| 1 | Agents, architecture, design system, skeleton, dev fallbacks | in progress |
-| 2 | Auth & accounts, buyer/seller switch, admin seed + password change | todo |
-| 3 | Catalog + uploads + seed data | todo |
-| 4 | Marketplace front (home, category, search, product, store) | todo |
-| 5 | Seller onboarding + Seller Center core | todo |
-| 6 | Cart, checkout, order split, orders, invoices | todo |
-| 7 | Tracking, notifications, Rider PWA, live map, OTP, returns | todo |
-| 8 | Reviews, Q&A, follow, wishlist, chat, wallet, coins, referrals | todo |
-| 9 | Super Admin panel | todo |
-| 10 | Seller growth: marketing, finance, analytics, POS, bulk upload | todo |
-| 11 | i18n + RTL, SEO, PWA, performance, accessibility | todo |
-| 12 | Security review, full tests, polish, docs, final report | todo |
+| 1 | Agents, architecture, design system, skeleton, dev fallbacks | done |
+| 2 | Auth & accounts, buyer/seller switch, admin seed + password change | done |
+| 3 | Catalog + uploads + seed data | done |
+| 4 | Marketplace front (home, category, search, product, store) | done |
+| 5 | Seller onboarding + Seller Center core | done |
+| 6 | Cart, checkout, order split, orders, invoices | done |
+| 7 | Tracking, notifications, Rider PWA, live map, OTP, returns | done |
+| 8 | Reviews, Q&A, follow, wishlist, chat, wallet, coins, referrals | done |
+| 9 | Super Admin panel | done |
+| 10 | Seller growth: marketing, finance, analytics, POS, bulk upload | done |
+| 11 | i18n + RTL, SEO, PWA, performance, accessibility | done |
+| 12 | Security review, full tests, polish, docs, final report | done (open low-severity items listed below) |
 
 ## Done
 - Agents created in `.claude/agents/` (architect, ui-designer, frontend-dev, backend-dev, qa-tester, security-reviewer, code-reviewer).
