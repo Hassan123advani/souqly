@@ -18,7 +18,7 @@ import { clearDemoData } from './clear';
 import { SEED_STORES } from './data/stores';
 
 /**
- * Demo accounts (all `demo: true`, removed by `npm run seed:clear`). Password for all: Demo1234
+ * Demo accounts (all `demo: true`, removed by `npm run seed:clear`). Password for all: 12345678
  *   ayesha@demo.souqly.pk  — Ayesha Khan  (buyer)
  *   bilal@demo.souqly.pk   — Bilal Ahmed  (buyer)
  *   sana@demo.souqly.pk    — Sana Malik   (buyer)
@@ -27,7 +27,7 @@ import { SEED_STORES } from './data/stores';
  * Super Admin: ADMIN_EMAIL / ADMIN_PASSWORD from server/.env (defaults souqly@gmail.com / souqly123 in
  * development; production refuses the default / weak passwords and skips demo users unless `--demo`).
  */
-export const DEMO_PASSWORD = 'Demo1234';
+export const DEMO_PASSWORD = '12345678';
 export const DEMO_BUYERS = [
   { name: 'Ayesha Khan', email: 'ayesha@demo.souqly.pk', phone: '+923001110001', language: 'en' as const },
   { name: 'Bilal Ahmed', email: 'bilal@demo.souqly.pk', phone: '+923001110002', language: 'ur' as const },
@@ -81,7 +81,7 @@ async function seedDemoBuyers(passwordHash: string): Promise<number> {
 }
 
 /**
- * Idempotent seed. Demo users/stores (shared password Demo1234) are created everywhere except
+ * Idempotent seed. Demo users/stores (shared password 12345678) are created everywhere except
  * production, where they need an explicit `demo: true` (`npm run seed -- --demo`).
  * `production` defaults to NODE_ENV and exists for tests.
  */

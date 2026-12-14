@@ -2,7 +2,7 @@ import { expect, type APIRequestContext, type APIResponse, type BrowserContext, 
 
 /** Seed accounts (see server/src/seed and DECISIONS.md). */
 export const ADMIN = { email: 'souqly@gmail.com', password: 'souqly123' };
-export const DEMO_PASSWORD = 'Demo1234';
+export const DEMO_PASSWORD = '12345678';
 export const NOOR = { email: 'noor@demo.souqly.pk', password: DEMO_PASSWORD, store: 'noor-textiles', storeName: 'Noor Textiles' };
 export const MANDI = { email: 'mandi@demo.souqly.pk', password: DEMO_PASSWORD };
 export const BUYERS = {
