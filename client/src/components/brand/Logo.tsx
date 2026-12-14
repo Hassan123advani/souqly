@@ -2,8 +2,8 @@ import { useId } from 'react';
 import { cn } from '@/lib/cn';
 
 /**
- * Souqly brand (2026-12-03): a teal tile with a saffron arch handle on a white bag carrying an "S"
- * (the souq doorway + shopping bag). Inline SVG: crisp at any size, no image request, and the
+ * Souqly brand (2026-12-14): a sunset-gold disc holding a teal souq doorway with a cream "S" and a
+ * lantern dot above it. Inline SVG: crisp at any size, no image request, and the
  * wordmark follows the surrounding text colour so it reads on light, dark and the dark header.
  * Static copies: client/public/brand/logo-mark.svg and public/favicon.svg.
  */
@@ -11,20 +11,19 @@ function Mark({ id }: { id: string }) {
   return (
     <g>
       <defs>
-        <linearGradient id={`${id}-bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#14877F" />
-          <stop offset="1" stopColor="#0A3A38" />
+        <linearGradient id={`${id}-sun`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FFD36E" />
+          <stop offset="1" stopColor="#FF7A45" />
         </linearGradient>
-        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFC95C" />
-          <stop offset="1" stopColor="#F2A93B" />
+        <linearGradient id={`${id}-door`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#19C3B1" />
+          <stop offset="1" stopColor="#06303A" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="15" fill={`url(#${id}-bg)`} />
-      <path d="M21 25 V21 a11 11 0 0 1 22 0 V25" fill="none" stroke={`url(#${id}-gold)`} strokeWidth="4.4" strokeLinecap="round" />
-      <path d="M15 25 H49 L47 52 a4 4 0 0 1 -4 3.6 H21 a4 4 0 0 1 -4 -3.6 Z" fill="#FFF8EC" />
-      <path d="M39 36.5 C39 31.5 25 32 25 37.2 C25 42.4 39 41 39 46.4 C39 51.6 25 51.4 25 46.6" fill="none" stroke="#0E5E5A" strokeWidth="4.2" strokeLinecap="round" />
-      <circle cx="49.5" cy="14.5" r="3.4" fill="#F2A93B" />
+      <circle cx="32" cy="32" r="31" fill={`url(#${id}-sun)`} />
+      <path d="M13 54 V31 a19 19 0 0 1 38 0 V54 Z" fill={`url(#${id}-door)`} />
+      <path d="M39 24 C39 17.5 25 18.5 25 26 C25 33.5 39 31 39 38.5 C39 46 25 45.5 25 38.5" fill="none" stroke="#FFF6E0" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="32" cy="9.5" r="3" fill="#FFF6E0" />
     </g>
   );
 }
@@ -45,7 +44,7 @@ export function Logo({ variant = 'full', className }: { variant?: 'full' | 'mark
     <svg viewBox="0 0 214 64" role="img" aria-label="Souqly" className={cn('h-10 w-auto shrink-0 text-fg', className)}>
       <Mark id={id} />
       <text x="78" y="43.5" fontFamily="'Plus Jakarta Sans', system-ui, sans-serif" fontSize="35" fontWeight="800" letterSpacing="-1" fill="currentColor">
-        Souq<tspan fill="#F2A93B">ly</tspan>
+        Souq<tspan fill="#FFB020">ly</tspan>
       </text>
     </svg>
   );
