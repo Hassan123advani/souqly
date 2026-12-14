@@ -83,7 +83,7 @@ describe('demo seed', () => {
     expect([...files.keys()].every((k) => k.startsWith('seed/'))).toBe(true);
     expect(files.get([...files.keys()].find((k) => k.startsWith('seed/products/'))!)).toMatch(/^<svg/);
 
-    const owner = await request(app).post(api('/auth/login')).send({ email: 'noor@demo.souqly.pk', password: 'Demo1234' });
+    const owner = await request(app).post(api('/auth/login')).send({ email: 'noor@demo.souqly.pk', password: '12345678' });
     expect(owner.status).toBe(200);
     expect(owner.body.data.user.stores[0]).toMatchObject({ slug: 'noor-textiles', role: 'OWNER' });
   });

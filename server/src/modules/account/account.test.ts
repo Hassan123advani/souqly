@@ -64,7 +64,7 @@ describe('seeded super admin', () => {
     expect((await loginAgent('souqly@gmail.com', 'Str0ngerPass')).res.status).toBe(200);
 
     // Demo buyers can log in.
-    expect((await loginAgent('ayesha@demo.souqly.pk', 'Demo1234')).res.status).toBe(200);
+    expect((await loginAgent('ayesha@demo.souqly.pk', '12345678')).res.status).toBe(200);
   });
 });
 
